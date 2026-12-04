@@ -28,7 +28,7 @@ export function Notices({ t }: { t: Telemetry }) {
       )}
       {t.sceneryError && !t.graphicsOpen && (
         <div className="banner banner--low glass" role="status">
-          <b>Photoreal 3D is off.</b> {t.sceneryError} Flying over terrain + buildings.
+          <b>Google photoreal is off.</b> {t.sceneryError} Flying over the 3D city.
         </div>
       )}
       {t.status === 'error' && (

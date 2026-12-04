@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_GRAPHICS, loadGraphicsSettings, parseGraphicsSettings, renderSettings, saveGraphicsSettings } from './graphicsSettings';
 
 describe('graphics settings', () => {
-  it('defaults to the photorealistic city at high quality', () => {
-    expect(parseGraphicsSettings(null)).toEqual({ scenery: 'photoreal', quality: 'high' });
+  it('defaults to the autogen 3D city at high quality', () => {
+    expect(parseGraphicsSettings(null)).toEqual({ scenery: 'terrain', quality: 'high' });
   });
 
   it('keeps valid saved values and drops broken ones', () => {
     expect(parseGraphicsSettings('{"scenery":"terrain","quality":"ultra"}')).toEqual({ scenery: 'terrain', quality: 'ultra' });
-    expect(parseGraphicsSettings('{"scenery":"moon","quality":"ultra"}')).toEqual({ scenery: 'photoreal', quality: 'ultra' });
+    expect(parseGraphicsSettings('{"scenery":"moon","quality":"ultra"}')).toEqual({ scenery: 'terrain', quality: 'ultra' });
     expect(parseGraphicsSettings('not json')).toEqual(DEFAULT_GRAPHICS);
     expect(parseGraphicsSettings('42')).toEqual(DEFAULT_GRAPHICS);
   });
@@ -28,6 +28,8 @@ describe('graphics settings', () => {
     const high = renderSettings('high', 2);
     const ultra = renderSettings('ultra', 2);
     expect(low.shadows).toBe(false);
+    expect(low.autogen).toBe(false);
+    expect(high.autogen).toBe(true);
     expect(high.tilesError).toBeLessThan(low.tilesError);
     expect(ultra.tilesError).toBeLessThan(high.tilesError);
     expect(ultra.resolutionScale).toBe(2);

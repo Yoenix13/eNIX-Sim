@@ -8,13 +8,19 @@ import {
 } from '../world/graphicsSettings';
 
 const SCENERY: Record<SceneryMode, { label: string; about: string }> = {
-  photoreal: { label: 'Photoreal 3D', about: 'Real 3D city from aerial photos (Google). Best looking.' },
-  terrain: { label: 'Terrain + buildings', about: 'Satellite imagery, real terrain and ocean, OpenStreetMap buildings. Lighter.' },
+  terrain: {
+    label: '3D city',
+    about: 'Real terrain, satellite imagery, ocean, and every building in 3D with windows and floors (OpenStreetMap). Works everywhere.',
+  },
+  photoreal: {
+    label: 'Google photoreal',
+    about: 'Photo-scanned 3D cities by Google. Only in big cities Google has scanned: none in Morocco yet, so Casablanca shows flat.',
+  },
 };
 
 const QUALITY: Record<GraphicsQuality, { label: string; about: string }> = {
-  low: { label: 'Low', about: 'No shadows, less detail. For laptops and older GPUs.' },
-  high: { label: 'High', about: 'Sharp city, sun shadows, anti-aliasing.' },
+  low: { label: 'Low', about: 'No shadows, plain walls, less detail. For laptops and older GPUs.' },
+  high: { label: 'High', about: 'Sharp city, windows on the buildings, sun shadows, anti-aliasing.' },
   ultra: { label: 'Ultra', about: 'Full screen resolution, most detail, crisp shadows. Needs a strong GPU.' },
 };
 
