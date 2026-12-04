@@ -2,7 +2,8 @@
 
 **A realistic flight simulator in your browser, by YOENIX Labs.**
 
-Fly a Cessna 172 over the real Earth: 3D terrain and satellite imagery streamed by CesiumJS.
+Fly a Cessna 172 over the real Earth. Casablanca is a real 3D city, built from aerial photos
+(Google Photorealistic 3D Tiles), with sun shadows, haze and a real sky, all streamed by CesiumJS.
 You start lined up on runway 35R at Casablanca Mohammed V (GMMN), ready for takeoff.
 
 Built with React, TypeScript, Vite and CesiumJS. The flight physics is
@@ -58,7 +59,20 @@ Open http://localhost:5173 in Chrome, Edge or Firefox.
 4. Copy the token and paste it into `.env.local` after `VITE_CESIUM_ION_TOKEN=`.
 5. Restart `npm run dev` (Vite reads `.env.local` only at startup).
 
-Cesium World Terrain and Bing Maps aerial imagery are in every new ion account's assets, so nothing else is needed.
+Cesium World Terrain, Bing Maps aerial imagery and Cesium OSM Buildings are in every new ion
+account's assets.
+
+### Turn on the photorealistic 3D city
+
+The 3D city uses **Google Photorealistic 3D Tiles** through Cesium ion:
+
+1. On ion, open **Asset Depot** (top menu) and search for `Google Photorealistic 3D Tiles`.
+2. If it is not in **My Assets** yet, click **Add to my assets**.
+3. Reload the sim. Open **Graphics** (top right, or `G`) and pick **Photoreal 3D** (the default).
+
+If the tiles cannot load, the sim says so and flies over terrain + buildings instead. Google 3D
+tiles count towards your ion plan's usage, and their credits (Google and data providers) must stay
+on screen, bottom right.
 
 **Keep the token out of git.** `.env.local` is already in `.gitignore`. When you deploy, set
 `VITE_CESIUM_ION_TOKEN` in your host's environment settings, and on ion restrict the token to your
@@ -76,6 +90,7 @@ site's URL (token settings → *Allowed URLs*), because a browser app's token is
 | `F` / `V` | Flaps up / down (0°, 10°, 20°, 30°) |
 | `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |
+| `G` | Graphics: scenery (Photoreal 3D / Terrain + buildings) and quality (Low / High / Ultra) |
 | `P` | Pause |
 | `R` | Reset to the runway |
 | `H` | Show / hide the help panel |
@@ -104,6 +119,23 @@ Plug the controller in and press any button so the browser detects it.
 Landing: slow to 65 kt, flaps down with `V`, and keep the vertical speed under 500 fpm at touchdown.
 Sink faster than about 1,000 fpm and you crash (press `R`).
 
+## Graphics
+
+Open **Graphics** with the button at the top right or `G`. Your choice is remembered.
+
+| Scenery | What you see |
+| --- | --- |
+| **Photoreal 3D** (default) | Casablanca, the airport, the port and the coast as a real 3D model from aerial photos. Closest to Microsoft Flight Simulator. |
+| **Terrain + buildings** | Satellite photos on real terrain, the Atlantic with moving water, and every OpenStreetMap building in 3D. Lighter on the GPU. |
+
+| Quality | |
+| --- | --- |
+| **Low** | No shadows, less detail far away. For laptops and older GPUs. |
+| **High** (default) | Sharp city, sun shadows, anti-aliasing. |
+| **Ultra** | Full screen resolution (Retina / 4K), the most detail, crisp shadows. Needs a strong GPU. |
+
+The aircraft rolls on the surface you see: in Photoreal 3D, the runway of the 3D model itself.
+
 ## Scripts
 
 | Command | What it does |
@@ -125,7 +157,7 @@ src/
   sim/       the game loop that runs everything once per frame
   aircraft/  the 3D model in the scene
   camera/    chase, cockpit and tower views
-  world/     the Cesium globe, airports, terrain
+  world/     the Cesium globe, the 3D city (Scenery.ts), graphics presets, airports, terrain
   ui/        HUD, help panel and other React overlays
 ```
 
@@ -173,7 +205,8 @@ To use a real aircraft model, see [`public/models/README.md`](public/models/READ
 
 ## Credits
 
-Terrain and imagery © Cesium and Microsoft Bing Maps via Cesium ion. Runway data from
+Photorealistic 3D Tiles © Google and its data providers, via Cesium ion. Buildings ©
+OpenStreetMap contributors (Cesium OSM Buildings). Terrain and imagery © Cesium and Microsoft Bing Maps via Cesium ion. Runway data from
 [OurAirports](https://ourairports.com) (public domain).
 
 Flight dynamics by [JSBSim](https://github.com/JSBSim-Team/jsbsim) and its c172p model, used under

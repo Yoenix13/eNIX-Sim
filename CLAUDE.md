@@ -53,7 +53,9 @@ src/
   input/                 keyboard + Gamepad API → ControlInputs and SimActions
   aircraft/              glTF model in the scene, physics state → Cesium position/orientation
   camera/                chase / cockpit / tower cameras
-  world/                 Cesium viewer, airports and runways, terrain sampling
+  world/                 Cesium viewer, Scenery.ts (Google Photorealistic 3D Tiles or World Terrain +
+                         OSM Buildings, ground height for physics), graphicsSettings.ts (presets,
+                         saved choice), airports and runways, terrain sampling
   ui/                    React components (HUD, help, brand, camera bar, notices)
 public/models/c172.glb   placeholder aircraft (see public/models/README.md)
 public/jsbsim/           JSBSim WebAssembly build (generated, committed)
@@ -85,6 +87,10 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
   takeoff roll, climb, top speed and stall speeds; see `docs/flight-model-tuning.md`.
 - JSBSim trap: an air start right after a standing start must point `ic/u-fps` forward before
   `ic/vc-kts`, or JSBSim scales a zero velocity and flies tail first (`reset` does this).
+- Scenery: Photoreal 3D hides Cesium's globe (the Google tiles include the ground). The physics
+  ground comes from `Scenery.groundHeight` (tileset `getHeight` with `enableCollision`, or the
+  globe), sampled once per frame, never per physics step. Spawn heights use
+  `scene.sampleHeightMostDetailed`. Google requires its on-screen credits: never hide them.
 - Heights are above the WGS84 ellipsoid everywhere (Cesium and JSBSim agree). Sea-level altitude is
   derived with the geoid offset measured at the runway. Ground height under the wheels comes from
   Cesium's drawn tiles, smoothed on the ground (`world/terrain.ts`).
@@ -113,5 +119,5 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
    flight plan, ATIS for GMMN.
 7. **SkyBrief integration**: real METAR weather (wind, visibility, clouds, QNH) and live
    ADS-B traffic from SkyBrief shown around you.
-8. **Polish**: sound, more airports and aircraft, settings and key remapping, saved flights,
+8. **Polish** (graphics started early: Photoreal 3D Casablanca, Low/High/Ultra presets, shadows): sound, more airports and aircraft, settings and key remapping, saved flights,
    performance tuning, mobile/touch support.

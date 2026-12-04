@@ -11,16 +11,20 @@ import {
 import { CESIUM_ION_TOKEN } from '../config';
 import { GMMN } from './airports';
 import { drawRunways } from './runwayOverlay';
+import { Scenery } from './Scenery';
 
 export interface World {
   viewer: Viewer;
   /** False when no Cesium ion token is set: flat globe, no imagery. */
   hasIon: boolean;
+  /** The 3D city or terrain + buildings on top of the globe; chosen in the Graphics panel. */
+  scenery: Scenery;
 }
 
 /**
  * Creates the Cesium 3D globe: Cesium World Terrain (real elevation) and
  * satellite imagery, both streamed from Cesium ion with the user's token.
+ * The scenery on top (the photorealistic 3D city, or OSM buildings) is loaded by `Scenery`.
  *
  * Without a token the sim still starts, on a plain smooth globe, so the
  * physics, controls and HUD can be tried and tested.
@@ -60,8 +64,9 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   scene.globe.baseColor = Color.fromCssColorString('#1d2a22');
   if (scene.skyAtmosphere) scene.skyAtmosphere.show = true;
   scene.fog.enabled = true;
-  // Load sharper terrain and imagery near the camera (default 2; lower is sharper).
-  scene.globe.maximumScreenSpaceError = 1.5;
+  // Haze that thickens with distance, like real air; hides where detailed tiles end.
+  scene.fog.density = 2.0e-4;
+  scene.fog.minimumBrightness = 0.15;
 
   // A fixed late-morning sun over Morocco, so the scene is always in daylight.
   const today = new Date();
@@ -70,12 +75,15 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   viewer.clock.shouldAnimate = false;
 
   if (!hasIon) drawRunways(viewer, GMMN);
+  const scenery = new Scenery(viewer, hasIon);
 
   if (hasIon) {
-    const terrain: CesiumTerrainProvider = await createWorldTerrainAsync({ requestWaterMask: true });
-    if (viewer.isDestroyed()) return { viewer, hasIon };
+    // Water mask: the Atlantic off Casablanca gets moving, reflective water.
+    // Vertex normals: hills are shaded by the sun instead of looking flat.
+    const terrain: CesiumTerrainProvider = await createWorldTerrainAsync({ requestWaterMask: true, requestVertexNormals: true });
+    if (viewer.isDestroyed()) return { viewer, hasIon, scenery };
     viewer.terrainProvider = terrain;
   }
 
-  return { viewer, hasIon };
+  return { viewer, hasIon, scenery };
 }

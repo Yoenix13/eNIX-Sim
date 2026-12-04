@@ -24,6 +24,7 @@ const ACTION_KEYS: Record<string, SimAction> = {
   r: 'reset',
   p: 'togglePause',
   h: 'toggleHelp',
+  g: 'toggleGraphics',
   f: 'flapsUp',
   v: 'flapsDown',
 };

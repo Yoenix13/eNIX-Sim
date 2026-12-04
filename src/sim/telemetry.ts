@@ -1,6 +1,8 @@
 import type { CameraMode } from '../camera/CameraController';
 import type { FlightModelKind } from '../physics/createFlightModel';
 import type { AircraftState } from '../physics/types';
+import { DEFAULT_GRAPHICS, type GraphicsSettings } from '../world/graphicsSettings';
+import type { ActiveScenery } from '../world/Scenery';
 
 /** Everything the React UI shows. Published by the simulator a few times per second. */
 export interface Telemetry {
@@ -17,6 +19,13 @@ export interface Telemetry {
   flightModel: FlightModelKind | null;
   /** Why JSBSim could not start, when the simple model took over. */
   flightModelError: string | null;
+  /** What the player picked in the Graphics panel. */
+  graphics: GraphicsSettings;
+  graphicsOpen: boolean;
+  /** The scenery actually on screen (it can differ from the choice while loading or after a failure). */
+  scenery: ActiveScenery | null;
+  sceneryLoading: boolean;
+  sceneryError: string | null;
 }
 
 type Listener = () => void;
@@ -39,6 +48,11 @@ export class TelemetryStore {
     spawnLabel: '',
     flightModel: null,
     flightModelError: null,
+    graphics: DEFAULT_GRAPHICS,
+    graphicsOpen: false,
+    scenery: null,
+    sceneryLoading: false,
+    sceneryError: null,
   };
   private readonly listeners = new Set<Listener>();
 

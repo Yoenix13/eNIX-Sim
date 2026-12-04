@@ -23,7 +23,12 @@ export function Notices({ t }: { t: Telemetry }) {
       {t.status === 'loading' && (
         <div className="center-card glass" role="status">
           <span className="spinner" />
-          Loading terrain and flight model…
+          {t.sceneryLoading && t.graphics.scenery === 'photoreal' ? 'Loading 3D Casablanca and the flight model…' : 'Loading terrain and flight model…'}
+        </div>
+      )}
+      {t.sceneryError && !t.graphicsOpen && (
+        <div className="banner banner--low glass" role="status">
+          <b>Photoreal 3D is off.</b> {t.sceneryError} Flying over terrain + buildings.
         </div>
       )}
       {t.status === 'error' && (

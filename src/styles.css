@@ -56,7 +56,8 @@ body {
   right: var(--gap);
   left: auto;
   bottom: 6px;
-  opacity: 0.7;
+  /* Google and Cesium require their credits to stay readable: keep them fully visible. */
+  opacity: 1;
 }
 
 .world .cesium-credit-logoContainer img {
@@ -266,6 +267,65 @@ code {
   font-size: 11.5px;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* ---------- Graphics panel (top right) ---------- */
+
+.graphics {
+  top: 76px;
+  right: var(--gap);
+  width: 300px;
+  padding: 12px 14px 14px;
+  font-size: 12px;
+}
+
+.graphics__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.graphics__head .chip {
+  padding: 4px 8px;
+}
+
+.graphics__group {
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+
+.graphics__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.graphics__options .chip {
+  border-color: var(--stroke);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.graphics__about {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.graphics__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--cyan);
+}
+
+.graphics__status--warn {
+  color: var(--amber);
+  line-height: 1.45;
 }
 
 /* ---------- HUD (bottom center) ---------- */
@@ -587,6 +647,10 @@ code {
   }
   .camera-bar {
     top: 76px;
+  }
+  .graphics {
+    top: 136px;
+    width: calc(100vw - 2 * var(--gap));
   }
   .help,
   .help-closed {
