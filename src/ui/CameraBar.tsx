@@ -7,8 +7,15 @@ const HINTS: Record<CameraMode, string> = {
   tower: 'GMMN tower',
 };
 
-/** Camera picker, top right. C cycles through the same list. */
-export function CameraBar({ mode, onSelect }: { mode: CameraMode; onSelect: (m: CameraMode) => void }) {
+interface Props {
+  mode: CameraMode;
+  onSelect: (m: CameraMode) => void;
+  graphicsOpen: boolean;
+  onToggleGraphics: () => void;
+}
+
+/** Camera picker and the Graphics button, top right. C cycles the cameras, G opens Graphics. */
+export function CameraBar({ mode, onSelect, graphicsOpen, onToggleGraphics }: Props) {
   return (
     <nav className="camera-bar glass" aria-label="Camera">
       <span className="label">Camera</span>
@@ -27,6 +34,17 @@ export function CameraBar({ mode, onSelect }: { mode: CameraMode; onSelect: (m: 
       <span className="camera-bar__hint">
         <kbd>C</kbd> {HINTS[mode]}
       </span>
+      <span className="divider" />
+      <button
+        type="button"
+        className={graphicsOpen ? 'chip chip--active' : 'chip'}
+        aria-pressed={graphicsOpen}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={onToggleGraphics}
+        title="Graphics (G)"
+      >
+        Graphics
+      </button>
     </nav>
   );
 }

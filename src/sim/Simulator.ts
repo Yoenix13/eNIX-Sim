@@ -9,7 +9,9 @@ import { browserLocation } from '../physics/jsbsim/module';
 import { SimpleFlightModel } from '../physics/SimpleFlightModel';
 import type { Environment, FlightModel, InitialConditions } from '../physics/types';
 import { GMMN, lineUpPosition, type SpawnPoint } from '../world/airports';
-import { nextGroundHeight, sampleGroundHeights } from '../world/terrain';
+import { loadGraphicsSettings, saveGraphicsSettings, type GraphicsSettings } from '../world/graphicsSettings';
+import type { Scenery } from '../world/Scenery';
+import { nextGroundHeight } from '../world/terrain';
 import type { TelemetryStore } from './telemetry';
 
 /**
@@ -32,6 +34,8 @@ export class Simulator {
 
   private paused = false;
   private helpOpen = true;
+  private graphicsOpen = false;
+  private graphics: GraphicsSettings = loadGraphicsSettings();
   private accumulator = 0;
   private lastFrame = 0;
   private lastPublish = 0;
@@ -40,6 +44,7 @@ export class Simulator {
 
   constructor(
     private readonly viewer: Viewer,
+    private readonly scenery: Scenery,
     private readonly telemetry: TelemetryStore,
   ) {
     this.input = new InputManager(window, (a) => this.handleAction(a));
@@ -48,18 +53,22 @@ export class Simulator {
   }
 
   async start(): Promise<void> {
-    this.telemetry.publish({ spawnLabel: this.spawn.label });
+    this.telemetry.publish({ spawnLabel: this.spawn.label, graphics: this.graphics });
+    this.scenery.applyQuality(this.graphics.quality);
 
-    // Load the flight model while finding the real terrain height at the runway and the tower.
+    // Load the flight model while the scenery loads and finds the real ground height at the
+    // runway and the tower (in the photorealistic city, the height of the runway in the mesh).
     const [loaded, [groundHeight, towerGround]] = await Promise.all([
       createFlightModel(
         requestedFlightModel(window.location.search),
         browserLocation(window.location.href, import.meta.env.BASE_URL),
       ),
-      sampleGroundHeights(this.viewer.terrainProvider, [
-        Cartographic.fromRadians(this.spawn.longitude, this.spawn.latitude),
-        Cartographic.fromDegrees(GMMN.tower.longitude, GMMN.tower.latitude),
-      ]),
+      this.loadScenery().then(() =>
+        this.scenery.sampleHeights([
+          Cartographic.fromRadians(this.spawn.longitude, this.spawn.latitude),
+          Cartographic.fromDegrees(GMMN.tower.longitude, GMMN.tower.latitude),
+        ]),
+      ),
     ]);
     if (this.disposed) return;
     this.flightModel = loaded.model;
@@ -100,6 +109,28 @@ export class Simulator {
     this.aircraft?.destroy();
   }
 
+  /** Applies a choice from the Graphics panel and remembers it for the next visit. */
+  setGraphics(next: GraphicsSettings): void {
+    const sceneryChanged = next.scenery !== this.graphics.scenery;
+    this.graphics = next;
+    saveGraphicsSettings(next);
+    this.scenery.applyQuality(next.quality);
+    this.telemetry.publish({ graphics: next });
+    if (sceneryChanged) void this.loadScenery();
+  }
+
+  setGraphicsOpen(open: boolean): void {
+    this.graphicsOpen = open;
+    this.publish(true);
+  }
+
+  private async loadScenery(): Promise<void> {
+    this.telemetry.publish({ sceneryLoading: true, sceneryError: null });
+    const result = await this.scenery.setMode(this.graphics.scenery);
+    if (this.disposed) return;
+    this.telemetry.publish({ scenery: result.active, sceneryLoading: false, sceneryError: result.error });
+  }
+
   setCamera(mode: CameraMode): void {
     this.camera.setMode(mode);
     if (this.aircraft) this.aircraft.visible = mode !== 'cockpit';
@@ -118,8 +149,10 @@ export class Simulator {
 
     if (!this.paused) {
       this.accumulator += dt;
+      // Asking the 3D tiles for the height is a ray test: once per frame, not per physics step.
+      const sampled = this.sampleGround();
       while (this.accumulator >= PHYSICS_STEP) {
-        this.updateGroundHeight();
+        this.updateGroundHeight(sampled);
         this.flightModel.step(PHYSICS_STEP, this.input.controls, this.environment);
         this.accumulator -= PHYSICS_STEP;
       }
@@ -132,14 +165,18 @@ export class Simulator {
     if (now - this.lastPublish > 1000 / HUD_UPDATES_PER_SECOND) this.publish();
   }
 
-  /** Terrain under the aircraft, from the terrain tiles Cesium has loaded (same as drawn). */
-  private updateGroundHeight(): void {
+  /** Ground under the aircraft, from the scenery Cesium has drawn (the same surface you see). */
+  private sampleGround(): number | undefined {
     // The plain globe used without a token is the ellipsoid itself: height 0 everywhere.
     // Sampling its coarse tiles would give heights several meters below that.
-    if (this.viewer.terrainProvider instanceof EllipsoidTerrainProvider) return;
+    if (this.scenery.active === 'flat' || this.viewer.terrainProvider instanceof EllipsoidTerrainProvider) return undefined;
     const s = this.flightModel.getState();
-    const sampled = this.viewer.scene.globe.getHeight(Cartographic.fromRadians(s.longitude, s.latitude));
-    this.environment.groundHeight = nextGroundHeight(this.environment.groundHeight, sampled, s.phase === 'ground', PHYSICS_STEP);
+    return this.scenery.groundHeight(Cartographic.fromRadians(s.longitude, s.latitude));
+  }
+
+  private updateGroundHeight(sampled: number | undefined): void {
+    const onGround = this.flightModel.getState().phase === 'ground';
+    this.environment.groundHeight = nextGroundHeight(this.environment.groundHeight, sampled, onGround, PHYSICS_STEP);
   }
 
   private handleAction(action: SimAction): void {
@@ -155,6 +192,9 @@ export class Simulator {
         break;
       case 'toggleHelp':
         this.helpOpen = !this.helpOpen;
+        break;
+      case 'toggleGraphics':
+        this.graphicsOpen = !this.graphicsOpen;
         break;
       default:
         break; // flaps are handled by the input manager itself
@@ -180,6 +220,7 @@ export class Simulator {
       camera: this.camera.mode,
       paused: this.paused,
       helpOpen: this.helpOpen,
+      graphicsOpen: this.graphicsOpen,
       gamepadName: this.input.gamepadName,
     });
   }

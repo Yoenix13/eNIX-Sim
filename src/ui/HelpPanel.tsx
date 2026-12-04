@@ -7,6 +7,7 @@ const CONTROLS: [string[], string][] = [
   [['F', 'V'], 'Flaps up / down'],
   [['Home', 'End'], 'Trim nose down / up (hold)'],
   [['C'], 'Camera: chase · cockpit · tower'],
+  [['G'], 'Graphics: scenery and quality'],
   [['P'], 'Pause'],
   [['R'], 'Reset to runway'],
   [['H'], 'Show / hide this panel'],

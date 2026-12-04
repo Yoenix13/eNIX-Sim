@@ -4,6 +4,8 @@ import { Simulator } from './sim/Simulator';
 import { TelemetryStore } from './sim/telemetry';
 import { Brand } from './ui/Brand';
 import { CameraBar } from './ui/CameraBar';
+import { GraphicsPanel } from './ui/GraphicsPanel';
+import type { GraphicsSettings } from './world/graphicsSettings';
 import { HelpPanel } from './ui/HelpPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
@@ -37,7 +39,7 @@ export function App() {
         world.viewer.scene.renderError.addEventListener((_scene, err) =>
           store.publish({ status: 'error', error: describeError(err) }),
         );
-        simulator = new Simulator(world.viewer, store);
+        simulator = new Simulator(world.viewer, world.scenery, store);
         setSim(simulator);
         await simulator.start();
       } catch (err) {
@@ -56,12 +58,18 @@ export function App() {
   }, [store]);
 
   const selectCamera = (mode: CameraMode) => sim?.setCamera(mode);
+  const setGraphics = (g: GraphicsSettings) => sim?.setGraphics(g);
 
   return (
     <div className="app">
       <div ref={containerRef} className="world" />
       <Brand t={t} />
-      {t.status === 'running' && <CameraBar mode={t.camera} onSelect={selectCamera} />}
+      {t.status === 'running' && (
+        <CameraBar mode={t.camera} onSelect={selectCamera} graphicsOpen={t.graphicsOpen} onToggleGraphics={() => sim?.setGraphicsOpen(!t.graphicsOpen)} />
+      )}
+      {t.status === 'running' && t.graphicsOpen && (
+        <GraphicsPanel t={t} onChange={setGraphics} onClose={() => sim?.setGraphicsOpen(false)} />
+      )}
       {t.aircraft && <Hud a={t.aircraft} gamepadName={t.gamepadName} />}
       <HelpPanel open={t.helpOpen} gamepadName={t.gamepadName} />
       <Notices t={t} />
