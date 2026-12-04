@@ -74,6 +74,7 @@ site's URL (token settings → *Allowed URLs*), because a browser app's token is
 | `+` / `−` or `Page Up` / `Page Down` | Throttle |
 | `B` (hold) | Brakes |
 | `F` / `V` | Flaps up / down (0°, 10°, 20°, 30°) |
+| `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |
 | `P` | Pause |
 | `R` | Reset to the runway |
@@ -81,7 +82,8 @@ site's URL (token settings → *Allowed URLs*), because a browser app's token is
 | Mouse (chase view) | Drag to look around, scroll to zoom, double-click to reset |
 
 **Gamepad** (Xbox, PlayStation and most USB pads): left stick to fly, right stick for rudder,
-RT / LT for throttle, A for brakes, LB / RB for flaps, Y for camera, Back to reset, Start to pause.
+RT / LT for throttle, A for brakes, LB / RB for flaps, D-pad up / down for trim, Y for camera,
+Back to reset, Start to pause.
 
 **Joystick** (any non-gamepad controller): stick X/Y to fly, throttle lever on axis 3, twist for
 rudder, trigger for brakes, button 2 for camera, buttons 3 / 4 for flaps.
@@ -90,10 +92,14 @@ Plug the controller in and press any button so the browser detects it.
 
 ### Your first takeoff
 
-1. Press `Page Up` until the throttle shows 100 %.
-2. The propeller pulls the aircraft to the left, like a real Cessna: hold a little right rudder (`E`) to stay on the centerline.
-3. At **55 kt**, hold `↓` gently to lift the nose.
-4. Once airborne, climb at about **75 kt** and keep the wings level with `←` / `→`.
+1. Check the **Trim** tile shows `T/O` (the takeoff mark).
+2. Press `Page Up` until the throttle shows 100 %.
+3. The propeller pulls the aircraft to the left, like a real Cessna: hold right rudder (`E`) to stay on the centerline.
+4. At **55 kt**, hold `↓` gently to lift the nose.
+5. Climb at about **75 kt** (expect about 700 fpm), still with a little right rudder and right aileron.
+6. Level off, reduce power to about 2,400–2,600 RPM, and **trim**: hold the nose where you want it,
+   then press `Home` / `End` until it stays there on its own. Trimmed for cruise, the aircraft flies
+   straight hands-off.
 
 Landing: slow to 65 kt, flaps down with `V`, and keep the vertical speed under 500 fpm at touchdown.
 Sink faster than about 1,000 fpm and you crash (press `R`).
@@ -126,9 +132,13 @@ src/
 The physics sits behind a small `FlightModel` interface (`src/physics/types.ts`). Two models
 implement it:
 
-- **JSBSim** (default): JSBSim 1.3.3 flying its official `c172p` aircraft, compiled to WebAssembly
+- **JSBSim** (default): JSBSim 1.3.3 flying its `c172p` aircraft, compiled to WebAssembly
   (`public/jsbsim/`, about 0.5 MB compressed). It handles aerodynamics, the engine and propeller
   (including the left-turning tendency), and the landing gear springs, brakes and steering.
+  The c172p is tuned against the Cessna 172P handbook (static RPM, takeoff roll, climb, top
+  speed, stall speeds, all within about 7 %) and rigged like a real 172 so it flies straight
+  hands-off in cruise. The numbers and how they are checked:
+  [`docs/flight-model-tuning.md`](docs/flight-model-tuning.md).
 - **Simple**: the small built-in model from phase 1. Add `?fm=simple` to the URL to fly it.
   It also takes over automatically if JSBSim cannot start.
 
@@ -167,7 +177,9 @@ Terrain and imagery © Cesium and Microsoft Bing Maps via Cesium ion. Runway dat
 [OurAirports](https://ourairports.com) (public domain).
 
 Flight dynamics by [JSBSim](https://github.com/JSBSim-Team/jsbsim) and its c172p model, used under
-the GNU Lesser General Public License 2.1 (`public/jsbsim/JSBSIM-LICENSE.txt`). The build script
-`scripts/build-jsbsim.sh` and the bridge source let anyone rebuild eNIX Sim with a modified JSBSim.
+the GNU Lesser General Public License 2.1 (`public/jsbsim/JSBSIM-LICENSE.txt`). eNIX Sim modifies
+the c172p's drag and propeller data (documented in `scripts/build-jsbsim.sh` and
+`docs/flight-model-tuning.md`). The build script and the bridge source let anyone rebuild eNIX Sim
+with a modified JSBSim.
 
 © YOENIX Labs

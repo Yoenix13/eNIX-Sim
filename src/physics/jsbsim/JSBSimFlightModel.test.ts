@@ -23,7 +23,7 @@ const start: InitialConditions = {
   geoidOffset: env.geoidOffset,
 };
 const neutral = (over: Partial<ControlInputs> = {}): ControlInputs => ({
-  pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, ...over,
+  pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, pitchTrim: 0, ...over,
 });
 
 let fm: JSBSimFlightModel;
@@ -108,10 +108,45 @@ describe('JSBSimFlightModel (c172p)', () => {
     expect(s.phase).toBe('crashed');
   });
 
+  it('trims an air start the same whatever the last flight did', () => {
+    const air = { ...start, height: env.groundHeight + 900, airspeed: 100 * KT, onGround: false };
+    fm.reset(air);
+    const clean = run(5, () => neutral({ throttle: 0.85 }));
+    run(2, () => neutral({ throttle: 1, pitch: -1 }));
+    fm.reset(start); // a standing start in between used to leave JSBSim flying tail first
+    fm.reset(air);
+    const again = run(5, () => neutral({ throttle: 0.85 }));
+    expect(again.pitch).toBeCloseTo(clean.pitch, 3);
+  });
+
   it('starts again cleanly after a reset', () => {
     fm.reset(start);
     const s = fm.getState();
     expect(s.phase).toBe('ground');
     expect(s.lastTouchdownRate).toBeNull();
+  });
+
+  it('flies straight hands-off in solo cruise thanks to the ground-adjusted tabs', () => {
+    fm.reset({ ...start, height: env.groundHeight + 900, airspeed: 100 * KT, onGround: false });
+    const s = run(60, () => neutral({ throttle: 0.85 }));
+    expect(s.phase).toBe('air');
+    expect(Math.abs(s.roll)).toBeLessThan(8 * DEG);
+  });
+
+  it('still rolls left in a full-power climb: torque and P-factor are not rigged out', () => {
+    fm.reset({ ...start, height: env.groundHeight + 900, airspeed: 76 * KT, onGround: false });
+    const s = run(10, () => neutral({ throttle: 1 }));
+    expect(s.roll).toBeLessThan(-5 * DEG);
+  });
+
+  it('nose-up trim raises the nose and slows the aircraft, hands off', () => {
+    const fly = (pitchTrim: number) => {
+      fm.reset({ ...start, height: env.groundHeight + 900, airspeed: 100 * KT, onGround: false });
+      return run(15, () => neutral({ throttle: 0.85, pitchTrim }));
+    };
+    const untrimmed = fly(0);
+    const noseUp = fly(0.3);
+    expect(noseUp.indicatedAirspeed).toBeLessThan(untrimmed.indicatedAirspeed - 5 * KT);
+    expect(noseUp.pitchTrim).toBeCloseTo(0.3);
   });
 });

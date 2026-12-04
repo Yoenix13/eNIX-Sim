@@ -63,6 +63,8 @@ export const C172 = {
 
   // ---- control surface travel (radians) ----
   maxElevator: (24 * Math.PI) / 180,
+  /** Full trim wheel travel moves the elevator as much as this fraction of full yoke travel. */
+  trimAuthority: 0.4,
   maxAileron: (15 * Math.PI) / 180,
   maxRudder: (16 * Math.PI) / 180,
 

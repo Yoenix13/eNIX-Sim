@@ -26,3 +26,10 @@ export function fpm(ms: number): string {
 }
 
 export const percent = (fraction: number): string => String(Math.round(fraction * 100));
+
+/** Trim wheel position, like the pointer beside a 172's trim wheel: "T/O", "UP 25" (% of travel), "DN 10". */
+export function trimSetting(trim: number): { value: string; sub: string } {
+  const pct = Math.round(Math.abs(trim) * 100);
+  if (pct < 3) return { value: 'T/O', sub: 'takeoff mark' };
+  return trim > 0 ? { value: `UP ${pct}`, sub: 'nose up' } : { value: `DN ${pct}`, sub: 'nose down' };
+}

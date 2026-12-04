@@ -1,13 +1,14 @@
 import type { AircraftState } from '../physics/types';
-import { feet, fpm, headingDeg, knots, percent } from './format';
+import { feet, fpm, headingDeg, knots, percent, trimSetting } from './format';
 
 /**
  * The flight data strip at the bottom of the screen:
- * airspeed, altitude, heading, vertical speed, throttle and flaps.
+ * airspeed, altitude, heading, vertical speed, throttle, flaps and elevator trim.
  */
 export function Hud({ a, gamepadName }: { a: AircraftState; gamepadName: string | null }) {
   const climbing = a.verticalSpeed > 0.25;
   const descending = a.verticalSpeed < -0.25;
+  const trim = trimSetting(a.pitchTrim);
 
   return (
     <section className="hud glass" aria-label="Flight data">
@@ -44,6 +45,15 @@ export function Hud({ a, gamepadName }: { a: AircraftState; gamepadName: string 
             ))}
           </div>
           <div className="tile__sub">{a.flapsNotch === 0 ? 'UP' : `set ${a.flapsNotch * 10}°`}</div>
+        </div>
+        <div className="tile">
+          <div className="label">Trim</div>
+          <div className="tile__value">{trim.value}</div>
+          {/* Nose down on the left, nose up on the right; the tick in the middle is the takeoff mark. */}
+          <div className="trim-scale" aria-hidden>
+            <span className="trim-scale__pointer" style={{ left: `${50 + a.pitchTrim * 50}%` }} />
+          </div>
+          <div className="tile__sub">{trim.sub}</div>
         </div>
       </div>
       <div className="hud__chips">

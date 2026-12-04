@@ -14,6 +14,9 @@ export const HELD_KEYS = {
   throttleUp: ['+', '=', 'PageUp'],
   throttleDown: ['-', '_', 'PageDown'],
   brakes: ['b'],
+  // Trim wheel: Home rolls it forward (nose down), End back (nose up). Numpad 7 / 1 too.
+  trimNoseDown: ['Home'],
+  trimNoseUp: ['End'],
 } as const;
 
 const ACTION_KEYS: Record<string, SimAction> = {
@@ -29,6 +32,9 @@ const ACTION_KEYS: Record<string, SimAction> = {
 export function keyName(e: Pick<KeyboardEvent, 'key' | 'code'>): string {
   if (e.code === 'NumpadAdd') return '+';
   if (e.code === 'NumpadSubtract') return '-';
+  // Same key with Num Lock on or off.
+  if (e.code === 'Numpad7') return 'Home';
+  if (e.code === 'Numpad1') return 'End';
   return e.key.length === 1 ? e.key.toLowerCase() : e.key;
 }
 

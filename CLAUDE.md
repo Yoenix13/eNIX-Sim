@@ -58,7 +58,8 @@ src/
 public/models/c172.glb   placeholder aircraft (see public/models/README.md)
 public/jsbsim/           JSBSim WebAssembly build (generated, committed)
 native/jsbsim/bridge.cpp C++ bridge exposed to JavaScript with embind
-scripts/                 build-placeholder-model.mjs, build-jsbsim.sh
+scripts/                 build-placeholder-model.mjs, build-jsbsim.sh (also applies the c172p tuning)
+docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH comparison
 ```
 
 ## Code style
@@ -74,6 +75,16 @@ scripts/                 build-placeholder-model.mjs, build-jsbsim.sh
   the point under the main wheels (the 3D model's origin). Sign traps: JSBSim's elevator command is
   negative for stick back, and its rudder command is positive for nose LEFT (nose-wheel steering is
   positive right). Tests in `JSBSimFlightModel.test.ts` pin these; keep them.
+- Elevator trim: `ControlInputs.pitchTrim` (-1 nose down … +1 nose up, 0 = takeoff mark) becomes
+  JSBSim's `fcs/pitch-trim-cmd-norm` = -pitchTrim × 0.4 (positive is nose DOWN in JSBSim). The
+  c172p's fixed aileron and rudder tabs are constants in `JSBSimFlightModel` (`AILERON_TAB`,
+  `RUDDER_TAB`), written to JSBSim's roll/yaw trim every step. The 172 has no cockpit aileron or
+  rudder trim: do not add one.
+- The c172p is tuned against the C172P POH at build time (`scripts/build-jsbsim.sh` step 3b:
+  CDo 0.052, prop cp_factor 1.16 / ct_factor 1.20). `src/physics/jsbsim/poh.test.ts` checks static RPM,
+  takeoff roll, climb, top speed and stall speeds; see `docs/flight-model-tuning.md`.
+- JSBSim trap: an air start right after a standing start must point `ic/u-fps` forward before
+  `ic/vc-kts`, or JSBSim scales a zero velocity and flies tail first (`reset` does this).
 - Heights are above the WGS84 ellipsoid everywhere (Cesium and JSBSim agree). Sea-level altitude is
   derived with the geoid offset measured at the runway. Ground height under the wheels comes from
   Cesium's drawn tiles, smoothed on the ground (`world/terrain.ts`).
@@ -89,8 +100,9 @@ scripts/                 build-placeholder-model.mjs, build-jsbsim.sh
    simple physics, keyboard + gamepad, chase / cockpit / tower cameras, HUD, help panel.
 2. **JSBSim flight physics** (done): JSBSim compiled to WebAssembly, official c172p model
    behind the `FlightModel` interface, ground reactions from JSBSim's gear model.
-   Known issue: the stock c172p climbs ~1,400 fpm and over-revs (~2,850 RPM) at full power;
-   tune its engine/propeller data later.
+   c172p tuned to the C172P POH (within ~7 %), ground-adjustable tabs rigged for cruise, elevator
+   trim (Home/End, D-pad). Known: full throttle in level flight over-revs (~2,830 RPM), as the real
+   fixed-pitch engine does.
 3. **Moving control surfaces**: real C172 glTF model with ailerons, elevator, rudder, flaps,
    propeller and wheels animated from the flight model.
 4. **Cockpit instruments**: 3D cockpit with the six-pack (airspeed, attitude, altimeter,

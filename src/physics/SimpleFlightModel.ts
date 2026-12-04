@@ -65,6 +65,7 @@ export class SimpleFlightModel implements FlightModel {
     throttle: 0,
     brakes: 0,
     flapsNotch: 0,
+    pitchTrim: 0,
     alpha: 0,
     beta: 0,
     trueAirspeed: 0,
@@ -104,6 +105,7 @@ export class SimpleFlightModel implements FlightModel {
     this.last.throttle = c.throttle;
     this.last.brakes = c.brakes;
     this.last.flapsNotch = c.flapsNotch;
+    this.last.pitchTrim = c.pitchTrim;
 
     // Engine follows the lever with a short lag; flaps run slowly to the selected notch.
     this.engine += (c.throttle - this.engine) * Math.min(1, dt / p.engineSpoolTime);
@@ -124,7 +126,8 @@ export class SimpleFlightModel implements FlightModel {
     const Vd = Math.max(V, 5); // keeps the rate-damping terms finite when nearly stopped
 
     // Control surfaces. Stick back (pitch +1) = elevator trailing edge up = negative deflection.
-    const de = -c.pitch * p.maxElevator;
+    // The trim tab moves the elevator's resting point; the yoke works on top of it.
+    const de = -clamp(c.pitch + c.pitchTrim * p.trimAuthority, -1, 1) * p.maxElevator;
     const da = c.roll * p.maxAileron;
     const dr = c.yaw * p.maxRudder;
     const flapFrac = this.flapsDeg / p.flapNotchesDeg[p.flapNotchesDeg.length - 1];
@@ -204,6 +207,7 @@ export class SimpleFlightModel implements FlightModel {
       throttle: this.last.throttle,
       flapsDeg: this.flapsDeg,
       flapsNotch: this.last.flapsNotch,
+      pitchTrim: this.last.pitchTrim,
       brakes: this.last.brakes,
       engineRpm: Math.min(p.maxRpm, p.idleRpm + this.engine * (1650 + 12 * tas)),
       phase: this.phase,
@@ -355,5 +359,6 @@ function sanitize(c: ControlInputs, maxNotch: number): ControlInputs {
     throttle: clamp(finite(c.throttle), 0, 1),
     brakes: clamp(finite(c.brakes), 0, 1),
     flapsNotch: clamp(Math.round(finite(c.flapsNotch)), 0, maxNotch),
+    pitchTrim: clamp(finite(c.pitchTrim), -1, 1),
   };
 }
