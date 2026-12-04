@@ -43,7 +43,10 @@ here first, then do the first one.
   - Add `?world=virtual|real` and a World choice in the Graphics panel, with Virtual as the
     default. Load Cesium lazily, only for Real.
   - Nothing should change visually yet: Virtual can show a placeholder flat ground.
-- [ ] **A2. Babylon.js renderer.**
+- [x] **A2. Babylon.js renderer.** (#8) Done: Preetham scattering sky (also the image-based
+  light for PBR), sun with soft shadows, haze, PBR grass and runways, HDR pipeline with ACES tone
+  mapping and MSAA/FXAA per preset, FPS readout. Still WebGL2: WebGPU is left for H5 (the sky
+  shader would need its WGSL path checked offline).
   - Scene, sun, sky (atmospheric scattering), fog, PBR, shadows, ACES tone mapping, FXAA/MSAA.
   - The aircraft glb with its moving surfaces.
   - Chase, cockpit and tower cameras.
