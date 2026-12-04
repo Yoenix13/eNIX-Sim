@@ -2,6 +2,7 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader';
 import '@babylonjs/loaders/glTF/glTFFileLoader';
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { ANIMATED_NODES, SurfaceAnimator, type AnimatedNode } from '../../aircraft/surfaces';
@@ -46,6 +47,16 @@ export class VirtualAircraft {
       aircraft.parts[name] = { node, original: node.rotationQuaternion.clone() };
     }
     return aircraft;
+  }
+
+  /** Every mesh of the aircraft (shadow casters). */
+  get meshes(): AbstractMesh[] {
+    return this.root.getChildMeshes();
+  }
+
+  /** Where the model's origin (on the ground under the main wheels) is in the scene. */
+  get position(): Vector3 {
+    return this.root.position;
   }
 
   set visible(v: boolean) {

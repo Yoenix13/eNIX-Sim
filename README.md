@@ -5,7 +5,8 @@
 Fly a Cessna 172 in one of two worlds:
 
 - **Virtual** (default): eNIX Sim's own world, built into the app and drawn with Babylon.js.
-  Nothing is streamed, so it works offline. For now it is a flat placeholder plain with the
+  Nothing is streamed, so it works offline. It already has a physically based look (a scattering
+  sky, sun shadows, haze, filmic tone mapping), but the ground is still a flat plain with the
   runways; the eNIX island, its airports and its scenery are on the [roadmap](docs/ROADMAP.md).
 - **Real world**: the real Earth, with real 3D terrain, satellite imagery, the ocean, and
   Casablanca's buildings in 3D with windows and floors, sun shadows, haze and a real sky, all
@@ -125,7 +126,7 @@ Open **Graphics** with the button at the top right or `G`. Your choice is rememb
 
 | World | |
 | --- | --- |
-| **Virtual** (default) | eNIX Sim's own world, drawn with Babylon.js and shipped with the app: no streaming, works offline. A flat placeholder for now. |
+| **Virtual** (default) | eNIX Sim's own world, drawn with Babylon.js and shipped with the app: no streaming, works offline. Real sky, sun shadows and haze over a flat plain for now. |
 | **Real world** | The real Earth streamed by CesiumJS (needs a Cesium ion token and an internet connection). |
 
 Switching world reloads the page. You can also pick it in the address: add `?world=virtual` or
@@ -145,7 +146,9 @@ only when you fly it, so the Virtual world never downloads Cesium.
 | **High** (default) | Sharp city, windows on the buildings, sun shadows, anti-aliasing. |
 | **Ultra** | Full screen resolution (Retina / 4K), the most detail, crisp shadows. Needs a strong GPU. |
 
-In the Virtual world the quality only sets the resolution for now (Ultra = full Retina resolution).
+In the Virtual world: Low has no shadows and no multisampling; High adds soft sun shadows and 4×
+MSAA; Ultra adds full Retina resolution and sharper shadows. The **FPS** readout in the top bar
+shows the frame rate (amber under 50, red under 30).
 
 The aircraft rolls on the surface you see, and flying into a building's roof counts as hitting the ground.
 
