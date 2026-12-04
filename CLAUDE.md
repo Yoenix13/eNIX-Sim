@@ -10,6 +10,8 @@ in phase 7, its data.
 
 - **React 19 + TypeScript + Vite** for the app and UI.
 - **CesiumJS** for the 3D globe, terrain, imagery, the aircraft model and the camera.
+- **JSBSim 1.3.3** (C++, LGPL-2.1) compiled to WebAssembly with Emscripten for flight physics,
+  flying JSBSim's official `c172p`. The simple phase 1 model stays as a fallback (`?fm=simple`).
 - **Vitest** for unit tests (physics, input, formatting run in Node, no browser).
 - No state library: the simulator publishes snapshots to a tiny store (`src/sim/telemetry.ts`)
   that React reads with `useSyncExternalStore`.
@@ -23,7 +25,12 @@ npm test           # unit tests
 npm run typecheck
 npm run build      # typecheck + production build in dist/
 npm run model:placeholder   # rebuild public/models/c172.glb
+npm run jsbsim:build        # rebuild public/jsbsim/ (needs the Emscripten SDK activated)
 ```
+
+`public/jsbsim/` (jsbsim.mjs, .wasm, .data) is a build output that is committed so Vercel needs
+no C++ toolchain. Never edit it by hand: change `native/jsbsim/bridge.cpp` or
+`scripts/build-jsbsim.sh` and rebuild. The JSBSim source is cached in `.cache/` (git-ignored).
 
 The Cesium ion token comes from `VITE_CESIUM_ION_TOKEN` in `.env.local` (git-ignored).
 **Never hard-code a token or commit one.** Without a token the sim still runs on a plain globe.
@@ -38,7 +45,9 @@ src/
   sim/telemetry.ts       store between the loop (every frame) and React (20 Hz)
   physics/               flight model: NO Cesium, NO DOM imports allowed here
     types.ts             FlightModel interface + ControlInputs / AircraftState / Environment
-    SimpleFlightModel.ts phase 1 six-degrees-of-freedom model
+    createFlightModel.ts picks JSBSim (default) or the simple model; falls back if JSBSim fails
+    jsbsim/              JSBSim adapter: module.ts (wasm loader), JSBSimFlightModel.ts
+    SimpleFlightModel.ts phase 1 six-degrees-of-freedom model (fallback, ?fm=simple)
     c172.ts              Cessna 172 numbers
     atmosphere.ts, math.ts
   input/                 keyboard + Gamepad API → ControlInputs and SimActions
@@ -47,7 +56,9 @@ src/
   world/                 Cesium viewer, airports and runways, terrain sampling
   ui/                    React components (HUD, help, brand, camera bar, notices)
 public/models/c172.glb   placeholder aircraft (see public/models/README.md)
-scripts/                 build-placeholder-model.mjs
+public/jsbsim/           JSBSim WebAssembly build (generated, committed)
+native/jsbsim/bridge.cpp C++ bridge exposed to JavaScript with embind
+scripts/                 build-placeholder-model.mjs, build-jsbsim.sh
 ```
 
 ## Code style
@@ -59,6 +70,13 @@ scripts/                 build-placeholder-model.mjs
 - The flight model only talks to the rest of the app through `FlightModel` in `physics/types.ts`.
   Keep it that way so JSBSim can replace it.
 - Physics runs in fixed `PHYSICS_STEP` (1/120 s) steps, never with the raw frame time.
+- JSBSim works in feet, knots and the center of gravity; `JSBSimFlightModel` converts to SI and to
+  the point under the main wheels (the 3D model's origin). Sign traps: JSBSim's elevator command is
+  negative for stick back, and its rudder command is positive for nose LEFT (nose-wheel steering is
+  positive right). Tests in `JSBSimFlightModel.test.ts` pin these; keep them.
+- Heights are above the WGS84 ellipsoid everywhere (Cesium and JSBSim agree). Sea-level altitude is
+  derived with the geoid offset measured at the runway. Ground height under the wheels comes from
+  Cesium's drawn tiles, smoothed on the ground (`world/terrain.ts`).
 - Anything that runs every frame lives outside React. React only renders snapshots.
 - Comments explain *why* and the physics, in plain English. Keep names descriptive.
 - Pure logic gets a `*.test.ts` next to it. Run `npm test` and `npm run typecheck` before committing.
@@ -69,8 +87,10 @@ scripts/                 build-placeholder-model.mjs
 
 1. **World** (done): Cesium globe with terrain and imagery, C172 placeholder on GMMN 35R,
    simple physics, keyboard + gamepad, chase / cockpit / tower cameras, HUD, help panel.
-2. **JSBSim flight physics**: compile JSBSim to WebAssembly, run the official c172p model
+2. **JSBSim flight physics** (done): JSBSim compiled to WebAssembly, official c172p model
    behind the `FlightModel` interface, ground reactions from JSBSim's gear model.
+   Known issue: the stock c172p climbs ~1,400 fpm and over-revs (~2,850 RPM) at full power;
+   tune its engine/propeller data later.
 3. **Moving control surfaces**: real C172 glTF model with ailerons, elevator, rudder, flaps,
    propeller and wheels animated from the flight model.
 4. **Cockpit instruments**: 3D cockpit with the six-pack (airspeed, attitude, altimeter,

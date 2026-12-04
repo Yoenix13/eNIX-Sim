@@ -44,7 +44,7 @@ export function HelpPanel({ open, gamepadName }: { open: boolean; gamepadName: s
           <>Gamepad or joystick: plug it in and press any button.</>
         )}
       </div>
-      <div className="help__foot">Take off: full throttle, rotate at 55 kt, climb at 75 kt.</div>
+      <div className="help__foot">Take off: full throttle, hold a little right rudder (E) to stay straight, rotate at 55 kt, climb at 75 kt.</div>
     </aside>
   );
 }

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "model:placeholder": "node scripts/build-placeholder-model.mjs"
+    "model:placeholder": "node scripts/build-placeholder-model.mjs",
+    "jsbsim:build": "bash scripts/build-jsbsim.sh"
   },
   "dependencies": {
     "cesium": "^1.148.1",

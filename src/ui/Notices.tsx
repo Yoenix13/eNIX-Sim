@@ -15,10 +15,15 @@ export function Notices({ t }: { t: Telemetry }) {
           <code>.env.local</code> and restart (see README).
         </div>
       )}
+      {t.flightModelError && (
+        <div className="banner banner--low glass" role="status">
+          <b>JSBSim could not start</b> ({t.flightModelError}). Flying with the simple flight model.
+        </div>
+      )}
       {t.status === 'loading' && (
         <div className="center-card glass" role="status">
           <span className="spinner" />
-          Loading Casablanca terrain…
+          Loading terrain and flight model…
         </div>
       )}
       {t.status === 'error' && (

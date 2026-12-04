@@ -1,4 +1,5 @@
 import type { CameraMode } from '../camera/CameraController';
+import type { FlightModelKind } from '../physics/createFlightModel';
 import type { AircraftState } from '../physics/types';
 
 /** Everything the React UI shows. Published by the simulator a few times per second. */
@@ -12,6 +13,10 @@ export interface Telemetry {
   helpOpen: boolean;
   gamepadName: string | null;
   spawnLabel: string;
+  /** Which physics is flying the aircraft. */
+  flightModel: FlightModelKind | null;
+  /** Why JSBSim could not start, when the simple model took over. */
+  flightModelError: string | null;
 }
 
 type Listener = () => void;
@@ -32,6 +37,8 @@ export class TelemetryStore {
     helpOpen: true,
     gamepadName: null,
     spawnLabel: '',
+    flightModel: null,
+    flightModelError: null,
   };
   private readonly listeners = new Set<Listener>();
 

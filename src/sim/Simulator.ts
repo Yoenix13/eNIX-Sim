@@ -1,13 +1,15 @@
-import { Cartographic, type Viewer } from 'cesium';
+import { Cartographic, EllipsoidTerrainProvider, type Viewer } from 'cesium';
 import { AircraftModel } from '../aircraft/AircraftModel';
 import { CameraController, nextCameraMode, type CameraMode } from '../camera/CameraController';
 import { AIRCRAFT_MODEL_URL, HUD_UPDATES_PER_SECOND, PHYSICS_STEP } from '../config';
 import { InputManager } from '../input/InputManager';
 import type { SimAction } from '../input/types';
+import { createFlightModel, requestedFlightModel } from '../physics/createFlightModel';
+import { browserLocation } from '../physics/jsbsim/module';
 import { SimpleFlightModel } from '../physics/SimpleFlightModel';
 import type { Environment, FlightModel, InitialConditions } from '../physics/types';
 import { GMMN, lineUpPosition, type SpawnPoint } from '../world/airports';
-import { sampleGroundHeights } from '../world/terrain';
+import { nextGroundHeight, sampleGroundHeights } from '../world/terrain';
 import type { TelemetryStore } from './telemetry';
 
 /**
@@ -18,7 +20,8 @@ import type { TelemetryStore } from './telemetry';
  * Physics uses fixed steps so the aircraft flies the same at 30 or 144 frames per second.
  */
 export class Simulator {
-  private readonly flightModel: FlightModel = new SimpleFlightModel();
+  /** Replaced by JSBSim (or the simple model, if asked for with ?fm=simple) in `start`. */
+  private flightModel: FlightModel = new SimpleFlightModel();
   private readonly input: InputManager;
   private readonly camera: CameraController;
   private aircraft: AircraftModel | null = null;
@@ -47,12 +50,20 @@ export class Simulator {
   async start(): Promise<void> {
     this.telemetry.publish({ spawnLabel: this.spawn.label });
 
-    // Find the real terrain height at the runway, and at the tower.
-    const [groundHeight, towerGround] = await sampleGroundHeights(this.viewer.terrainProvider, [
-      Cartographic.fromRadians(this.spawn.longitude, this.spawn.latitude),
-      Cartographic.fromDegrees(GMMN.tower.longitude, GMMN.tower.latitude),
+    // Load the flight model while finding the real terrain height at the runway and the tower.
+    const [loaded, [groundHeight, towerGround]] = await Promise.all([
+      createFlightModel(
+        requestedFlightModel(window.location.search),
+        browserLocation(window.location.href, import.meta.env.BASE_URL),
+      ),
+      sampleGroundHeights(this.viewer.terrainProvider, [
+        Cartographic.fromRadians(this.spawn.longitude, this.spawn.latitude),
+        Cartographic.fromDegrees(GMMN.tower.longitude, GMMN.tower.latitude),
+      ]),
     ]);
     if (this.disposed) return;
+    this.flightModel = loaded.model;
+    this.telemetry.publish({ flightModel: loaded.kind, flightModelError: loaded.fallbackReason });
     // Terrain heights are above the ellipsoid; the runway's published elevation is above sea level.
     // The difference is the local geoid offset, used to show altitude above sea level.
     const geoidOffset = groundHeight - this.spawn.elevationMsl;
@@ -123,9 +134,12 @@ export class Simulator {
 
   /** Terrain under the aircraft, from the terrain tiles Cesium has loaded (same as drawn). */
   private updateGroundHeight(): void {
+    // The plain globe used without a token is the ellipsoid itself: height 0 everywhere.
+    // Sampling its coarse tiles would give heights several meters below that.
+    if (this.viewer.terrainProvider instanceof EllipsoidTerrainProvider) return;
     const s = this.flightModel.getState();
-    const h = this.viewer.scene.globe.getHeight(Cartographic.fromRadians(s.longitude, s.latitude));
-    if (h !== undefined) this.environment.groundHeight = h;
+    const sampled = this.viewer.scene.globe.getHeight(Cartographic.fromRadians(s.longitude, s.latitude));
+    this.environment.groundHeight = nextGroundHeight(this.environment.groundHeight, sampled, s.phase === 'ground', PHYSICS_STEP);
   }
 
   private handleAction(action: SimAction): void {
