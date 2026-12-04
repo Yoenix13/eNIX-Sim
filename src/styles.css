@@ -191,6 +191,17 @@ code {
   white-space: nowrap;
 }
 
+.readout__value--fps {
+  color: var(--cyan);
+  min-width: 2.5ch;
+}
+.readout__value--caution {
+  color: var(--amber);
+}
+.readout__value--warning {
+  color: var(--red);
+}
+
 .status {
   display: flex;
   align-items: center;

@@ -37,10 +37,21 @@ export function Brand({ t }: { t: Telemetry }) {
         <div className="readout__value">{t.flightModel === 'jsbsim' ? 'JSBSim c172p' : t.flightModel === 'simple' ? 'Simple' : '—'}</div>
       </div>
       <div className="divider" />
+      <div className="readout">
+        <div className="label">FPS</div>
+        <div className={`readout__value readout__value--fps${fpsClass(t.fps)}`}>{t.fps === null ? '—' : Math.round(t.fps)}</div>
+      </div>
+      <div className="divider" />
       <div className={`status status--${status.mod}`}>
         <span className="dot" />
         {status.label}
       </div>
     </header>
   );
+}
+
+/** Amber under 50 fps, red under 30: the target is 60 (docs/ROADMAP.md). */
+function fpsClass(fps: number | null): string {
+  if (fps === null || fps >= 50) return '';
+  return fps >= 30 ? ' readout__value--caution' : ' readout__value--warning';
 }

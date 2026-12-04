@@ -10,6 +10,7 @@ import type { Airport, SpawnPoint } from '../world/airports';
 import { saveGraphicsSettings, type GraphicsSettings } from '../world/graphicsSettings';
 import { nextGroundHeight } from '../world/terrain';
 import type { WorldRenderer } from '../world/WorldRenderer';
+import { FpsMeter } from './fpsMeter';
 import type { TelemetryStore } from './telemetry';
 
 const DEG = Math.PI / 180;
@@ -38,6 +39,8 @@ export class Simulator {
   private accumulator = 0;
   private lastFrame = 0;
   private lastPublish = 0;
+  /** Rendered frames per second, shown in the Brand bar (every item that adds rendering work checks it). */
+  private readonly fpsMeter = new FpsMeter();
   private removeFrameListener: (() => void) | null = null;
   private disposed = false;
 
@@ -148,6 +151,7 @@ export class Simulator {
 
   private frame(): void {
     const now = performance.now();
+    this.fpsMeter.tick(now);
     // Clamp long gaps (tab in the background) so the aircraft does not jump.
     const dt = Math.min((now - this.lastFrame) / 1000, 0.25);
     this.lastFrame = now;
@@ -226,6 +230,7 @@ export class Simulator {
       helpOpen: this.helpOpen,
       graphicsOpen: this.graphicsOpen,
       gamepadName: this.input.gamepadName,
+      fps: this.fpsMeter.fps,
     });
   }
 

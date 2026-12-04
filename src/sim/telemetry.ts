@@ -26,6 +26,8 @@ export interface Telemetry {
   scenery: ActiveScenery | null;
   sceneryLoading: boolean;
   sceneryError: string | null;
+  /** Rendered frames per second (null until measured). */
+  fps: number | null;
 }
 
 type Listener = () => void;
@@ -53,6 +55,7 @@ export class TelemetryStore {
     scenery: null,
     sceneryLoading: false,
     sceneryError: null,
+    fps: null,
   };
   private readonly listeners = new Set<Listener>();
 
