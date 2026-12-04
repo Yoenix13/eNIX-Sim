@@ -90,7 +90,28 @@ export interface AircraftState {
   stallWarning: boolean;
   /** Sink rate at the last touchdown, m/s (positive = down), or null before the first landing. */
   lastTouchdownRate: number | null;
+  /** Where the control surfaces and the nose wheel actually are (they lag the controls). */
+  surfaces: SurfacePositions;
 }
+
+/**
+ * Control surface positions, radians, in aircraft terms rather than any flight model's own
+ * signs, so the 3D model can be animated from either flight model:
+ * - elevator and each aileron: positive = trailing edge DOWN (stick forward; for the
+ *   ailerons, the wing on that side goes up);
+ * - rudder: positive = trailing edge to the RIGHT (right pedal, nose yaws right);
+ * - noseWheelSteer: positive = nose wheel turned to the RIGHT.
+ * Flaps are `flapsDeg` above.
+ */
+export interface SurfacePositions {
+  elevator: number;
+  aileronLeft: number;
+  aileronRight: number;
+  rudder: number;
+  noseWheelSteer: number;
+}
+
+export const NEUTRAL_SURFACES: SurfacePositions = { elevator: 0, aileronLeft: 0, aileronRight: 0, rudder: 0, noseWheelSteer: 0 };
 
 export interface FlightModel {
   /** Puts the aircraft at a starting point and clears all motion. */

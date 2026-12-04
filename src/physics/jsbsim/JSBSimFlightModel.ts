@@ -104,6 +104,12 @@ const PROPS = {
   beta: 'aero/beta-rad',
   rpm: 'propulsion/engine/engine-rpm',
   flapsDeg: 'fcs/flap-pos-deg',
+  // surface positions (they lag the commands through the c172p's actuators)
+  elevatorPos: 'fcs/elevator-pos-rad',
+  leftAileronPos: 'fcs/left-aileron-pos-rad',
+  rightAileronPos: 'fcs/right-aileron-pos-rad',
+  rudderPos: 'fcs/rudder-pos-rad',
+  noseSteer: 'fcs/steer-pos-deg[0]', // nose gear (contact 0); tied by JSBSim for steerable gear
   wow: 'gear/wow',
 } as const;
 
@@ -304,6 +310,15 @@ export class JSBSimFlightModel implements FlightModel {
       phase: this.phase,
       stallWarning: !onGround && ias > 10 * KT && alpha > STALL_WARNING_ALPHA,
       lastTouchdownRate: this.lastTouchdownRate,
+      surfaces: {
+        // c172p signs: elevator and both ailerons are positive trailing edge down already;
+        // the rudder is positive trailing edge LEFT (nose left), so it is flipped.
+        elevator: f.get(h.elevatorPos),
+        aileronLeft: f.get(h.leftAileronPos),
+        aileronRight: f.get(h.rightAileronPos),
+        rudder: -f.get(h.rudderPos),
+        noseWheelSteer: f.get(h.noseSteer) * (Math.PI / 180),
+      },
     };
   }
 

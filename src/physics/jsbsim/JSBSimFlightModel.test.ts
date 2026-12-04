@@ -77,6 +77,23 @@ describe('JSBSimFlightModel (c172p)', () => {
     expect(s.flapsDeg).toBeCloseTo(30, 0);
   });
 
+  it('reports where the surfaces are, in the 3D model\'s sense (trailing edge down / right +)', () => {
+    fm.reset(start);
+    // Stick back and right, right pedal, standing still with the brakes on.
+    const s = run(1, () => neutral({ pitch: 1, roll: 1, yaw: 1, brakes: 1 })).surfaces;
+    expect(s.elevator).toBeLessThan(-20 * DEG); // trailing edge up
+    expect(s.aileronLeft).toBeGreaterThan(10 * DEG); // left aileron down: the left wing rises
+    expect(s.aileronRight).toBeLessThan(-10 * DEG); // right aileron up
+    expect(s.rudder).toBeGreaterThan(10 * DEG); // trailing edge right: nose right
+    expect(s.noseWheelSteer).toBeCloseTo(10 * DEG, 2); // nose wheel turned right, c172p max 10°
+
+    const opposite = run(1, () => neutral({ pitch: -1, roll: -1, yaw: -1, brakes: 1 })).surfaces;
+    expect(opposite.elevator).toBeGreaterThan(15 * DEG);
+    expect(opposite.aileronLeft).toBeLessThan(-10 * DEG);
+    expect(opposite.rudder).toBeLessThan(-10 * DEG);
+    expect(opposite.noseWheelSteer).toBeLessThan(0);
+  });
+
   it('takes off and climbs', () => {
     const s = takeOff();
     expect(s.phase).toBe('air');

@@ -21,7 +21,9 @@ import type {
   FlightModel,
   FlightPhase,
   InitialConditions,
+  SurfacePositions,
 } from './types';
+import { NEUTRAL_SURFACES } from './types';
 
 const GRAVITY = 9.80665;
 // WGS84 ellipsoid, to turn north/east meters into latitude/longitude.
@@ -73,6 +75,7 @@ export class SimpleFlightModel implements FlightModel {
     groundHeight: 0,
     geoidOffset: 0,
     stall: false,
+    surfaces: { ...NEUTRAL_SURFACES } as SurfacePositions,
   };
 
   constructor(params: AircraftParams = C172) {
@@ -131,6 +134,9 @@ export class SimpleFlightModel implements FlightModel {
     const da = c.roll * p.maxAileron;
     const dr = c.yaw * p.maxRudder;
     const flapFrac = this.flapsDeg / p.flapNotchesDeg[p.flapNotchesDeg.length - 1];
+    // For the 3D model: stick right (da > 0) puts the left aileron down and the right one up.
+    // This model moves its surfaces instantly, with no actuator lag.
+    this.last.surfaces = { elevator: de, aileronLeft: da, aileronRight: -da, rudder: dr, noseWheelSteer: 0 };
 
     // ---------- 2. Aerodynamic coefficients ----------
     const [pr, qr, rr] = this.omega;
@@ -213,6 +219,7 @@ export class SimpleFlightModel implements FlightModel {
       phase: this.phase,
       stallWarning: this.last.stall,
       lastTouchdownRate: this.lastTouchdownRate,
+      surfaces: { ...this.last.surfaces },
     };
   }
 
@@ -292,6 +299,7 @@ export class SimpleFlightModel implements FlightModel {
 
     // Nose wheel steering, softer at speed so the runway is not twitchy.
     const steer = c.yaw * p.maxNoseWheelSteer * clamp(1 - Math.abs(speed) / 45, 0.2, 1);
+    this.last.surfaces.noseWheelSteer = steer;
     const yawRate = (speed * Math.tan(steer)) / p.wheelbase;
     heading += yawRate * dt;
 
