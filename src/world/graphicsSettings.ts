@@ -4,10 +4,11 @@
  */
 
 /**
- * - `photoreal`: Google Photorealistic 3D Tiles, the real city in 3D (buildings, trees, the
- *   port, the airport) from aerial photos. Closest to Microsoft Flight Simulator.
- * - `terrain`: Cesium World Terrain with satellite imagery, plus Cesium OSM Buildings
- *   (every building in OpenStreetMap, in 3D, as plain shapes). Lighter on the GPU.
+ * - `terrain` ("3D city"): Cesium World Terrain with satellite imagery, plus every building in
+ *   OpenStreetMap in 3D with generated facades (windows, floors, roofs), like Microsoft Flight
+ *   Simulator's autogen. Works everywhere, including all of Morocco.
+ * - `photoreal`: Google Photorealistic 3D Tiles, photo-scanned 3D cities. Only where Google has
+ *   scanned (big cities in North America, Europe, Asia…); none in Morocco yet.
  */
 export type SceneryMode = 'photoreal' | 'terrain';
 export type GraphicsQuality = 'low' | 'high' | 'ultra';
@@ -17,9 +18,9 @@ export interface GraphicsSettings {
   quality: GraphicsQuality;
 }
 
-export const SCENERY_MODES: readonly SceneryMode[] = ['photoreal', 'terrain'];
+export const SCENERY_MODES: readonly SceneryMode[] = ['terrain', 'photoreal'];
 export const GRAPHICS_QUALITIES: readonly GraphicsQuality[] = ['low', 'high', 'ultra'];
-export const DEFAULT_GRAPHICS: GraphicsSettings = { scenery: 'photoreal', quality: 'high' };
+export const DEFAULT_GRAPHICS: GraphicsSettings = { scenery: 'terrain', quality: 'high' };
 
 /** How the renderer is set up for a quality level. */
 export interface RenderSettings {
@@ -33,6 +34,8 @@ export interface RenderSettings {
   tilesError: number;
   /** Sun shadows: the aircraft on the ground and, from High up, buildings on each other. */
   shadows: boolean;
+  /** Generated facades (windows, floors) on the 3D buildings. Off on Low: plain walls. */
+  autogen: boolean;
   /** Shadow map size in pixels. Bigger = crisper shadow edges. */
   shadowMapSize: number;
   /** Soft (filtered) shadow edges. */
@@ -45,16 +48,17 @@ export function renderSettings(quality: GraphicsQuality, devicePixelRatio = 1): 
   const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
   switch (quality) {
     case 'low':
-      return { resolutionScale: 1, msaaSamples: 1, terrainError: 4, tilesError: 24, shadows: false, shadowMapSize: 1024, softShadows: false, fxaa: true };
+      return { resolutionScale: 1, msaaSamples: 1, terrainError: 4, tilesError: 24, shadows: false, autogen: false, shadowMapSize: 1024, softShadows: false, fxaa: true };
     case 'high':
-      return { resolutionScale: 1, msaaSamples: 4, terrainError: 1.5, tilesError: 8, shadows: true, shadowMapSize: 2048, softShadows: true, fxaa: true };
+      return { resolutionScale: 1, msaaSamples: 4, terrainError: 1.5, tilesError: 8, shadows: true, autogen: true, shadowMapSize: 2048, softShadows: true, fxaa: true };
     case 'ultra':
       // Full screen resolution, capped at 2× so 4K laptops stay playable.
-      return { resolutionScale: Math.min(dpr, 2), msaaSamples: 4, terrainError: 1, tilesError: 4, shadows: true, shadowMapSize: 4096, softShadows: true, fxaa: true };
+      return { resolutionScale: Math.min(dpr, 2), msaaSamples: 4, terrainError: 1, tilesError: 4, shadows: true, autogen: true, shadowMapSize: 4096, softShadows: true, fxaa: true };
   }
 }
 
-const STORAGE_KEY = 'enix-sim.graphics';
+// v2: the default scenery changed to the autogen 3D city (Google has no 3D tiles in Morocco).
+const STORAGE_KEY = 'enix-sim.graphics.v2';
 
 /** Reads saved settings, ignoring anything missing or invalid. */
 export function parseGraphicsSettings(raw: string | null): GraphicsSettings {

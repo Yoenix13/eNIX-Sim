@@ -2,8 +2,9 @@
 
 **A realistic flight simulator in your browser, by YOENIX Labs.**
 
-Fly a Cessna 172 over the real Earth. Casablanca is a real 3D city, built from aerial photos
-(Google Photorealistic 3D Tiles), with sun shadows, haze and a real sky, all streamed by CesiumJS.
+Fly a Cessna 172 over the real Earth: real 3D terrain, satellite imagery, the ocean, and
+Casablanca's buildings in 3D with windows and floors, sun shadows, haze and a real sky, all
+streamed by CesiumJS.
 You start lined up on runway 35R at Casablanca Mohammed V (GMMN), ready for takeoff.
 
 Built with React, TypeScript, Vite and CesiumJS. The flight physics is
@@ -62,21 +63,13 @@ Open http://localhost:5173 in Chrome, Edge or Firefox.
 Cesium World Terrain, Bing Maps aerial imagery and Cesium OSM Buildings are in every new ion
 account's assets.
 
-### Turn on the photorealistic 3D city
+### Optional: Google photorealistic cities
 
-The 3D city uses **Google Photorealistic 3D Tiles** through Cesium ion:
-
-1. On ion, open **Asset Depot** (top menu) and search for `Google Photorealistic 3D Tiles`.
-2. If it is not in **My Assets** yet, click **Add to my assets**.
-3. Reload the sim. Open **Graphics** (top right, or `G`) and pick **Photoreal 3D** (the default).
-
-If the tiles cannot load, the sim says so and flies over terrain + buildings instead. Google 3D
-tiles count towards your ion plan's usage, and their credits (Google and data providers) must stay
-on screen, bottom right.
-
-**Keep the token out of git.** `.env.local` is already in `.gitignore`. When you deploy, set
-`VITE_CESIUM_ION_TOKEN` in your host's environment settings, and on ion restrict the token to your
-site's URL (token settings → *Allowed URLs*), because a browser app's token is visible to its users.
+**Google photoreal** in the Graphics panel shows Google's photo-scanned 3D cities. Google has
+scanned big cities in North America, Europe and Asia, but **nowhere in Morocco yet**, so it is
+off by default. To try it elsewhere, add `Google Photorealistic 3D Tiles` from the ion
+**Asset Depot** to **My Assets**. Its usage counts towards your ion plan, and its credits must
+stay on screen.
 
 ## Controls
 
@@ -90,7 +83,7 @@ site's URL (token settings → *Allowed URLs*), because a browser app's token is
 | `F` / `V` | Flaps up / down (0°, 10°, 20°, 30°) |
 | `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |
-| `G` | Graphics: scenery (Photoreal 3D / Terrain + buildings) and quality (Low / High / Ultra) |
+| `G` | Graphics: scenery (3D city / Google photoreal) and quality (Low / High / Ultra) |
 | `P` | Pause |
 | `R` | Reset to the runway |
 | `H` | Show / hide the help panel |
@@ -125,16 +118,16 @@ Open **Graphics** with the button at the top right or `G`. Your choice is rememb
 
 | Scenery | What you see |
 | --- | --- |
-| **Photoreal 3D** (default) | Casablanca, the airport, the port and the coast as a real 3D model from aerial photos. Closest to Microsoft Flight Simulator. |
-| **Terrain + buildings** | Satellite photos on real terrain, the Atlantic with moving water, and every OpenStreetMap building in 3D. Lighter on the GPU. |
+| **3D city** (default) | Real terrain with satellite photos, the Atlantic with moving water, and every OpenStreetMap building in 3D, its real footprint and height, dressed with generated walls, floors and windows (like Microsoft Flight Simulator's "autogen"). Works everywhere. |
+| **Google photoreal** | Google's photo-scanned 3D cities. Only where Google has scanned: none in Morocco yet. |
 
 | Quality | |
 | --- | --- |
-| **Low** | No shadows, less detail far away. For laptops and older GPUs. |
-| **High** (default) | Sharp city, sun shadows, anti-aliasing. |
+| **Low** | No shadows, plain walls, less detail far away. For laptops and older GPUs. |
+| **High** (default) | Sharp city, windows on the buildings, sun shadows, anti-aliasing. |
 | **Ultra** | Full screen resolution (Retina / 4K), the most detail, crisp shadows. Needs a strong GPU. |
 
-The aircraft rolls on the surface you see: in Photoreal 3D, the runway of the 3D model itself.
+The aircraft rolls on the surface you see, and flying into a building's roof counts as hitting the ground.
 
 ## Scripts
 
@@ -157,7 +150,7 @@ src/
   sim/       the game loop that runs everything once per frame
   aircraft/  the 3D model in the scene
   camera/    chase, cockpit and tower views
-  world/     the Cesium globe, the 3D city (Scenery.ts), graphics presets, airports, terrain
+  world/     the Cesium globe, the 3D city (Scenery.ts, autogen.ts facades), graphics presets, airports, terrain
   ui/        HUD, help panel and other React overlays
 ```
 

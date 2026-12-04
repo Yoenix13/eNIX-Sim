@@ -8,6 +8,7 @@ import {
   ShadowMode,
   type Viewer,
 } from 'cesium';
+import { AutogenFacades } from './autogen';
 import { renderSettings, type GraphicsQuality, type SceneryMode } from './graphicsSettings';
 import { sampleGroundHeights } from './terrain';
 
@@ -29,7 +30,7 @@ export interface SceneryResult {
  *   3D model built from aerial photos. The tiles include the ground itself, so Cesium's own
  *   globe is hidden while they are shown.
  * - terrain: Cesium World Terrain (real elevation, ocean with waves) with satellite imagery,
- *   plus Cesium OSM Buildings.
+ *   plus Cesium OSM Buildings dressed with generated facades (see autogen.ts).
  *
  * It also answers "how high is the ground here?" for the physics, from whatever is drawn, so
  * the wheels touch the same surface the player sees (the runway in the photo mesh, a rooftop
@@ -37,6 +38,7 @@ export interface SceneryResult {
  */
 export class Scenery {
   private tileset: Cesium3DTileset | null = null;
+  private readonly autogen = new AutogenFacades();
   private activeMode: ActiveScenery = 'flat';
   private quality: GraphicsQuality = 'high';
   /** Bumped on every switch, so a slow load that was overtaken does not get added. */
@@ -119,7 +121,13 @@ export class Scenery {
         : this.activeMode === 'photoreal'
           ? ShadowMode.RECEIVE_ONLY
           : ShadowMode.ENABLED;
+      if (this.activeMode === 'terrain') this.tileset.customShader = r.autogen ? this.autogen.shader : undefined;
     }
+  }
+
+  /** Once per frame, after the camera has moved: keeps the facade pattern fixed to the buildings. */
+  update(): void {
+    if (this.activeMode === 'terrain' && this.tileset?.customShader) this.autogen.update(this.viewer.camera);
   }
 
   /**

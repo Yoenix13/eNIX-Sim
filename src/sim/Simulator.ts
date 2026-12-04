@@ -161,6 +161,7 @@ export class Simulator {
     const state = this.flightModel.getState();
     this.aircraft?.update(state, this.paused ? 0 : dt);
     this.camera.update(state, dt);
+    this.scenery.update();
 
     if (now - this.lastPublish > 1000 / HUD_UPDATES_PER_SECOND) this.publish();
   }
