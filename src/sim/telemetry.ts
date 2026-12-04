@@ -1,0 +1,49 @@
+import type { CameraMode } from '../camera/CameraController';
+import type { AircraftState } from '../physics/types';
+
+/** Everything the React UI shows. Published by the simulator a few times per second. */
+export interface Telemetry {
+  status: 'loading' | 'running' | 'error';
+  error: string | null;
+  hasIon: boolean;
+  aircraft: AircraftState | null;
+  camera: CameraMode;
+  paused: boolean;
+  helpOpen: boolean;
+  gamepadName: string | null;
+  spawnLabel: string;
+}
+
+type Listener = () => void;
+
+/**
+ * A tiny store that sits between the simulator (which runs every frame, outside React)
+ * and the React UI. React reads it with `useSyncExternalStore`, so the HUD re-renders
+ * only when a new snapshot is published, not on every 3D frame.
+ */
+export class TelemetryStore {
+  private snapshot: Telemetry = {
+    status: 'loading',
+    error: null,
+    hasIon: true,
+    aircraft: null,
+    camera: 'chase',
+    paused: false,
+    helpOpen: true,
+    gamepadName: null,
+    spawnLabel: '',
+  };
+  private readonly listeners = new Set<Listener>();
+
+  readonly subscribe = (listener: Listener): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  readonly get = (): Telemetry => this.snapshot;
+
+  publish(patch: Partial<Telemetry>): void {
+    this.snapshot = { ...this.snapshot, ...patch };
+    this.listeners.forEach((l) => l());
+  }
+}
