@@ -5,7 +5,9 @@
 Fly a Cessna 172 over the real Earth: 3D terrain and satellite imagery streamed by CesiumJS.
 You start lined up on runway 35R at Casablanca Mohammed V (GMMN), ready for takeoff.
 
-Built with React, TypeScript, Vite and CesiumJS.
+Built with React, TypeScript, Vite and CesiumJS. The flight physics is
+[JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source flight dynamics engine,
+compiled to WebAssembly so it runs in the browser.
 
 ---
 
@@ -89,9 +91,9 @@ Plug the controller in and press any button so the browser detects it.
 ### Your first takeoff
 
 1. Press `Page Up` until the throttle shows 100 %.
-2. Keep straight with `Q` / `E`.
+2. The propeller pulls the aircraft to the left, like a real Cessna: hold a little right rudder (`E`) to stay on the centerline.
 3. At **55 kt**, hold `↓` gently to lift the nose.
-4. Let go once airborne and climb at about **75 kt**.
+4. Once airborne, climb at about **75 kt** and keep the wings level with `←` / `→`.
 
 Landing: slow to 65 kt, flaps down with `V`, and keep the vertical speed under 500 fpm at touchdown.
 Sink faster than about 1,000 fpm and you crash (press `R`).
@@ -106,6 +108,7 @@ Sink faster than about 1,000 fpm and you crash (press `R`).
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run model:placeholder` | Rebuild the placeholder aircraft model |
+| `npm run jsbsim:build` | Rebuild JSBSim to WebAssembly (only needed to change it, see below) |
 
 ## How it is built
 
@@ -120,15 +123,37 @@ src/
   ui/        HUD, help panel and other React overlays
 ```
 
-The physics sits behind a small `FlightModel` interface (`src/physics/types.ts`), so the phase 1
-model can be swapped for JSBSim later without touching the rest of the app.
+The physics sits behind a small `FlightModel` interface (`src/physics/types.ts`). Two models
+implement it:
+
+- **JSBSim** (default): JSBSim 1.3.3 flying its official `c172p` aircraft, compiled to WebAssembly
+  (`public/jsbsim/`, about 0.5 MB compressed). It handles aerodynamics, the engine and propeller
+  (including the left-turning tendency), and the landing gear springs, brakes and steering.
+- **Simple**: the small built-in model from phase 1. Add `?fm=simple` to the URL to fly it.
+  It also takes over automatically if JSBSim cannot start.
+
+The **Physics** readout in the top-left corner shows which one is flying.
+
+### Rebuilding JSBSim
+
+The WebAssembly files in `public/jsbsim/` are committed, so you do not need this to run or deploy.
+To change JSBSim or the bridge (`native/jsbsim/bridge.cpp`), install the
+[Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html), then on Linux, macOS or WSL:
+
+```bash
+source /path/to/emsdk/emsdk_env.sh
+```
+
+```bash
+npm run jsbsim:build
+```
 
 To use a real aircraft model, see [`public/models/README.md`](public/models/README.md).
 
 ## Roadmap
 
-1. **World**: globe, terrain, imagery, C172 on GMMN 35R, simple physics, controls, cameras, HUD *(this release)*
-2. **JSBSim flight physics**
+1. **World**: globe, terrain, imagery, C172 on GMMN 35R, simple physics, controls, cameras, HUD *(done)*
+2. **JSBSim flight physics** *(done)*
 3. **Moving control surfaces**
 4. **Cockpit instruments**
 5. **Working switches**
@@ -140,5 +165,9 @@ To use a real aircraft model, see [`public/models/README.md`](public/models/READ
 
 Terrain and imagery © Cesium and Microsoft Bing Maps via Cesium ion. Runway data from
 [OurAirports](https://ourairports.com) (public domain).
+
+Flight dynamics by [JSBSim](https://github.com/JSBSim-Team/jsbsim) and its c172p model, used under
+the GNU Lesser General Public License 2.1 (`public/jsbsim/JSBSIM-LICENSE.txt`). The build script
+`scripts/build-jsbsim.sh` and the bridge source let anyone rebuild eNIX Sim with a modified JSBSim.
 
 © YOENIX Labs

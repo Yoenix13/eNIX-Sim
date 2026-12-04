@@ -32,6 +32,11 @@ export function Brand({ t }: { t: Telemetry }) {
         <div className="readout__value">{t.spawnLabel || '—'}</div>
       </div>
       <div className="divider" />
+      <div className="readout">
+        <div className="label">Physics</div>
+        <div className="readout__value">{t.flightModel === 'jsbsim' ? 'JSBSim c172p' : t.flightModel === 'simple' ? 'Simple' : '—'}</div>
+      </div>
+      <div className="divider" />
       <div className={`status status--${status.mod}`}>
         <span className="dot" />
         {status.label}
