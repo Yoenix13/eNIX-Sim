@@ -1,5 +1,5 @@
 import { Cartesian3, HeadingPitchRoll, Math as CesiumMath, Matrix4, Transforms } from 'cesium';
-import type { AircraftState } from '../physics/types';
+import type { AircraftState } from '../../physics/types';
 
 /**
  * Converts the physics state (latitude, longitude, height, heading, pitch, roll)

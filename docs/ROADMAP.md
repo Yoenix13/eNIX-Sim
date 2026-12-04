@@ -34,7 +34,9 @@ here first, then do the first one.
 ## Next, in order
 
 ### A. Virtual world foundation
-- [ ] **A1. World abstraction.**
+- [x] **A1. World abstraction.** (#7) Done: `WorldRenderer` interface, Cesium code in
+  `src/world/real/`, a flat Babylon.js placeholder in `src/world/virtual/`, `?world=` plus the
+  World choice, Cesium and Babylon.js each loaded lazily in their own chunk.
   - Split `Simulator` from Cesium behind a `WorldRenderer` interface: ground height, aircraft
     pose, cameras, scenery quality, frame hook.
   - Move the Cesium code into `src/world/real/`.

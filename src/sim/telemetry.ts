@@ -1,8 +1,8 @@
-import type { CameraMode } from '../camera/CameraController';
+import type { CameraMode } from '../camera/cameraModes';
 import type { FlightModelKind } from '../physics/createFlightModel';
 import type { AircraftState } from '../physics/types';
 import { DEFAULT_GRAPHICS, type GraphicsSettings } from '../world/graphicsSettings';
-import type { ActiveScenery } from '../world/Scenery';
+import type { ActiveScenery } from '../world/WorldRenderer';
 
 /** Everything the React UI shows. Published by the simulator a few times per second. */
 export interface Telemetry {

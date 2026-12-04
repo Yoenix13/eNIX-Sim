@@ -23,7 +23,7 @@ export function Notices({ t }: { t: Telemetry }) {
       {t.status === 'loading' && (
         <div className="center-card glass" role="status">
           <span className="spinner" />
-          {t.sceneryLoading && t.graphics.scenery === 'photoreal' ? 'Loading 3D Casablanca and the flight model…' : 'Loading terrain and flight model…'}
+          {loadingText(t)}
         </div>
       )}
       {t.sceneryError && !t.graphicsOpen && (
@@ -60,6 +60,12 @@ export function Notices({ t }: { t: Telemetry }) {
       )}
     </>
   );
+}
+
+function loadingText(t: Telemetry): string {
+  if (t.graphics.world === 'virtual') return 'Loading the virtual world and flight model…';
+  if (t.sceneryLoading && t.graphics.scenery === 'photoreal') return 'Loading 3D Casablanca and the flight model…';
+  return 'Loading terrain and flight model…';
 }
 
 /** Shows the landing rate for a few seconds after each touchdown. */

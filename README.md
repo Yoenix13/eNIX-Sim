@@ -2,12 +2,18 @@
 
 **A realistic flight simulator in your browser, by YOENIX Labs.**
 
-Fly a Cessna 172 over the real Earth: real 3D terrain, satellite imagery, the ocean, and
-Casablanca's buildings in 3D with windows and floors, sun shadows, haze and a real sky, all
-streamed by CesiumJS.
+Fly a Cessna 172 in one of two worlds:
+
+- **Virtual** (default): eNIX Sim's own world, built into the app and drawn with Babylon.js.
+  Nothing is streamed, so it works offline. For now it is a flat placeholder plain with the
+  runways; the eNIX island, its airports and its scenery are on the [roadmap](docs/ROADMAP.md).
+- **Real world**: the real Earth, with real 3D terrain, satellite imagery, the ocean, and
+  Casablanca's buildings in 3D with windows and floors, sun shadows, haze and a real sky, all
+  streamed by CesiumJS.
+
 You start lined up on runway 35R at Casablanca Mohammed V (GMMN), ready for takeoff.
 
-Built with React, TypeScript, Vite and CesiumJS. The flight physics is
+Built with React, TypeScript, Vite, Babylon.js and CesiumJS. The flight physics is
 [JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source flight dynamics engine,
 compiled to WebAssembly so it runs in the browser.
 
@@ -15,7 +21,8 @@ compiled to WebAssembly so it runs in the browser.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20 or newer and a free Cesium ion token.
+You need [Node.js](https://nodejs.org) 20 or newer. The Real world also needs a free Cesium ion
+token; the Virtual world needs nothing else.
 
 ```bash
 git clone https://github.com/Yoenix13/eNIX-Sim.git
@@ -47,8 +54,8 @@ npm run dev
 
 Open http://localhost:5173 in Chrome, Edge or Firefox.
 
-> No token yet? The sim still starts, on a plain globe with the GMMN runways drawn in grey,
-> so you can try the controls. Terrain and satellite imagery need the token.
+> No token yet? The Virtual world does not need one. The Real world still starts without it,
+> on a plain globe with the GMMN runways drawn in grey; terrain and satellite imagery need the token.
 
 ## Get a free Cesium ion token
 
@@ -83,7 +90,7 @@ stay on screen.
 | `F` / `V` | Flaps up / down (0°, 10°, 20°, 30°) |
 | `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |
-| `G` | Graphics: scenery (3D city / Google photoreal) and quality (Low / High / Ultra) |
+| `G` | Graphics: world (Virtual / Real world), scenery (Real world) and quality (Low / High / Ultra) |
 | `P` | Pause |
 | `R` | Reset to the runway |
 | `H` | Show / hide the help panel |
@@ -116,6 +123,17 @@ Sink faster than about 1,000 fpm and you crash (press `R`).
 
 Open **Graphics** with the button at the top right or `G`. Your choice is remembered.
 
+| World | |
+| --- | --- |
+| **Virtual** (default) | eNIX Sim's own world, drawn with Babylon.js and shipped with the app: no streaming, works offline. A flat placeholder for now. |
+| **Real world** | The real Earth streamed by CesiumJS (needs a Cesium ion token and an internet connection). |
+
+Switching world reloads the page. You can also pick it in the address: add `?world=virtual` or
+`?world=real` (this overrides the saved choice for that visit). Each world's library is loaded
+only when you fly it, so the Virtual world never downloads Cesium.
+
+**Scenery** (Real world only):
+
 | Scenery | What you see |
 | --- | --- |
 | **3D city** (default) | Real terrain with satellite photos, the Atlantic with moving water, and every OpenStreetMap building in 3D, its real footprint and height, dressed with generated walls, floors and windows (like Microsoft Flight Simulator's "autogen"). Works everywhere. |
@@ -126,6 +144,8 @@ Open **Graphics** with the button at the top right or `G`. Your choice is rememb
 | **Low** | No shadows, plain walls, less detail far away. For laptops and older GPUs. |
 | **High** (default) | Sharp city, windows on the buildings, sun shadows, anti-aliasing. |
 | **Ultra** | Full screen resolution (Retina / 4K), the most detail, crisp shadows. Needs a strong GPU. |
+
+In the Virtual world the quality only sets the resolution for now (Ultra = full Retina resolution).
 
 The aircraft rolls on the surface you see, and flying into a building's roof counts as hitting the ground.
 
@@ -148,11 +168,17 @@ src/
   physics/   the flight model (lift, drag, thrust, gravity, wheels); no Cesium, fully unit tested
   input/     keyboard and Gamepad API → pilot controls
   sim/       the game loop that runs everything once per frame
-  aircraft/  the 3D model in the scene, its control surfaces, wheels and propeller animated
-  camera/    chase, cockpit and tower views
-  world/     the Cesium globe, the 3D city (Scenery.ts, autogen.ts facades), graphics presets, airports, terrain
+  aircraft/  how the control surfaces, wheels and propeller turn (renderer-free maths)
+  camera/    chase, cockpit and tower views (shared settings and the chase orbit)
+  world/     the WorldRenderer interface, world choice, graphics presets, airports
+    real/    Real world: the Cesium globe, the 3D city (Scenery.ts, autogen.ts facades), aircraft, cameras
+    virtual/ Virtual world: the Babylon.js scene, aircraft and cameras
   ui/        HUD, help panel and other React overlays
 ```
+
+The game loop draws through a small `WorldRenderer` interface (`src/world/WorldRenderer.ts`):
+ground heights, the aircraft model, the cameras, graphics settings and a per-frame hook. The
+Cesium and Babylon.js renderers implement it, and each is a separate, lazily loaded chunk.
 
 The physics sits behind a small `FlightModel` interface (`src/physics/types.ts`). Two models
 implement it:
@@ -212,6 +238,9 @@ Photorealistic 3D Tiles © Google and its data providers, via Cesium ion. Buildi
 OpenStreetMap contributors (Cesium OSM Buildings). Terrain and imagery © Cesium and Microsoft Bing Maps via Cesium ion. Runway data from
 [OurAirports](https://ourairports.com) (public domain). The Cessna 172 3D model is
 generated by eNIX Sim's own script (no third-party model).
+
+The Virtual world is drawn with [Babylon.js](https://www.babylonjs.com) (Apache License 2.0);
+the Real world with [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache License 2.0).
 
 Flight dynamics by [JSBSim](https://github.com/JSBSim-Team/jsbsim) and its c172p model, used under
 the GNU Lesser General Public License 2.1 (`public/jsbsim/JSBSIM-LICENSE.txt`). eNIX Sim modifies

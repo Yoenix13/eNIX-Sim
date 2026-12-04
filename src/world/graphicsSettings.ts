@@ -4,6 +4,15 @@
  */
 
 /**
+ * Which world the aircraft flies in.
+ * - `virtual` (default): our own world drawn with Babylon.js, shipped with the app. Fully offline.
+ *   For now a flat placeholder ground with the start runway; the island and its airports follow.
+ * - `real`: the real Earth, streamed by CesiumJS (terrain, satellite imagery, 3D city).
+ */
+export type WorldKind = 'virtual' | 'real';
+
+/**
+ * Real world only:
  * - `terrain` ("3D city"): Cesium World Terrain with satellite imagery, plus every building in
  *   OpenStreetMap in 3D with generated facades (windows, floors, roofs), like Microsoft Flight
  *   Simulator's autogen. Works everywhere, including all of Morocco.
@@ -14,13 +23,16 @@ export type SceneryMode = 'photoreal' | 'terrain';
 export type GraphicsQuality = 'low' | 'high' | 'ultra';
 
 export interface GraphicsSettings {
+  world: WorldKind;
+  /** Real world only; kept while flying the virtual world so switching back restores it. */
   scenery: SceneryMode;
   quality: GraphicsQuality;
 }
 
+export const WORLD_KINDS: readonly WorldKind[] = ['virtual', 'real'];
 export const SCENERY_MODES: readonly SceneryMode[] = ['terrain', 'photoreal'];
 export const GRAPHICS_QUALITIES: readonly GraphicsQuality[] = ['low', 'high', 'ultra'];
-export const DEFAULT_GRAPHICS: GraphicsSettings = { scenery: 'terrain', quality: 'high' };
+export const DEFAULT_GRAPHICS: GraphicsSettings = { world: 'virtual', scenery: 'terrain', quality: 'high' };
 
 /** How the renderer is set up for a quality level. */
 export interface RenderSettings {
@@ -58,6 +70,8 @@ export function renderSettings(quality: GraphicsQuality, devicePixelRatio = 1): 
 }
 
 // v2: the default scenery changed to the autogen 3D city (Google has no 3D tiles in Morocco).
+// `world` was added later without a new key on purpose: a v2 entry without it is still valid
+// and simply gets the default world (Virtual), so the player's scenery and quality are kept.
 const STORAGE_KEY = 'enix-sim.graphics.v2';
 
 /** Reads saved settings, ignoring anything missing or invalid. */
@@ -66,8 +80,9 @@ export function parseGraphicsSettings(raw: string | null): GraphicsSettings {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return { ...DEFAULT_GRAPHICS };
-    const { scenery, quality } = data as Record<string, unknown>;
+    const { world, scenery, quality } = data as Record<string, unknown>;
     return {
+      world: WORLD_KINDS.includes(world as WorldKind) ? (world as WorldKind) : DEFAULT_GRAPHICS.world,
       scenery: SCENERY_MODES.includes(scenery as SceneryMode) ? (scenery as SceneryMode) : DEFAULT_GRAPHICS.scenery,
       quality: GRAPHICS_QUALITIES.includes(quality as GraphicsQuality) ? (quality as GraphicsQuality) : DEFAULT_GRAPHICS.quality,
     };

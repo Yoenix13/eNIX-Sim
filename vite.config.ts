@@ -25,11 +25,21 @@ export default defineConfig({
   ],
   build: {
     target: 'es2022',
-    // Cesium is big (~4 MB minified). It is one long-cacheable chunk of its own.
+    // Cesium is big (~4 MB minified). It is one long-cacheable chunk of its own, loaded only
+    // for the Real world; Babylon.js gets its own chunk, loaded only for the Virtual world.
     chunkSizeWarningLimit: 6000,
     rollupOptions: {
       output: {
-        manualChunks: (id) => (id.includes('node_modules/cesium') || id.includes('node_modules/@cesium') ? 'cesium' : undefined),
+        codeSplitting: {
+          groups: [
+            // Vite's lazy-import helper is shared by the app and Babylon.js's own lazy loaders.
+            // Without a group of its own it is pulled into the Babylon.js chunk (groups take
+            // their dependencies along), and the app would then load Babylon.js eagerly.
+            { name: 'preload-helper', test: /vite\/preload-helper/, priority: 3 },
+            { name: 'cesium', test: /node_modules[\\/](cesium|@cesium)[\\/]/, priority: 2 },
+            { name: 'babylon', test: /node_modules[\\/]@babylonjs[\\/]/, priority: 1 },
+          ],
+        },
       },
     },
   },

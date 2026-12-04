@@ -2,10 +2,23 @@ import type { Telemetry } from '../sim/telemetry';
 import {
   GRAPHICS_QUALITIES,
   SCENERY_MODES,
+  WORLD_KINDS,
   type GraphicsQuality,
   type GraphicsSettings,
   type SceneryMode,
+  type WorldKind,
 } from '../world/graphicsSettings';
+
+const WORLD: Record<WorldKind, { label: string; about: string }> = {
+  virtual: {
+    label: 'Virtual',
+    about: 'Our own world, built into the app: works offline with no streaming. A flat placeholder for now; the eNIX island is coming.',
+  },
+  real: {
+    label: 'Real world',
+    about: 'The real Earth streamed by Cesium: terrain, satellite imagery and Casablanca in 3D. Needs an internet connection.',
+  },
+};
 
 const SCENERY: Record<SceneryMode, { label: string; about: string }> = {
   terrain: {
@@ -24,7 +37,10 @@ const QUALITY: Record<GraphicsQuality, { label: string; about: string }> = {
   ultra: { label: 'Ultra', about: 'Full screen resolution, most detail, crisp shadows. Needs a strong GPU.' },
 };
 
-/** Scenery and quality choices, top right under the camera bar. G opens and closes it. */
+/**
+ * World, scenery and quality choices, top right under the camera bar. G opens and closes it.
+ * Picking another world reloads the page (see App).
+ */
 export function GraphicsPanel({ t, onChange, onClose }: { t: Telemetry; onChange: (g: GraphicsSettings) => void; onClose: () => void }) {
   const g = t.graphics;
   return (
@@ -36,16 +52,30 @@ export function GraphicsPanel({ t, onChange, onClose }: { t: Telemetry; onChange
         </button>
       </div>
 
-      <div className="label graphics__group">Scenery</div>
+      <div className="label graphics__group">World</div>
       <div className="graphics__options">
-        {SCENERY_MODES.map((m) => (
-          <Choice key={m} active={g.scenery === m} disabled={!t.hasIon} onClick={() => onChange({ ...g, scenery: m })}>
-            {SCENERY[m].label}
+        {WORLD_KINDS.map((w) => (
+          <Choice key={w} active={g.world === w} onClick={() => onChange({ ...g, world: w })}>
+            {WORLD[w].label}
           </Choice>
         ))}
       </div>
-      <p className="graphics__about">{t.hasIon ? SCENERY[g.scenery].about : 'Needs a Cesium ion token (see README).'}</p>
-      <SceneryStatus t={t} />
+      <p className="graphics__about">{WORLD[g.world].about}</p>
+
+      {g.world === 'real' && (
+        <>
+          <div className="label graphics__group">Scenery</div>
+          <div className="graphics__options">
+            {SCENERY_MODES.map((m) => (
+              <Choice key={m} active={g.scenery === m} disabled={!t.hasIon} onClick={() => onChange({ ...g, scenery: m })}>
+                {SCENERY[m].label}
+              </Choice>
+            ))}
+          </div>
+          <p className="graphics__about">{t.hasIon ? SCENERY[g.scenery].about : 'Needs a Cesium ion token (see README).'}</p>
+          <SceneryStatus t={t} />
+        </>
+      )}
 
       <div className="label graphics__group">Quality</div>
       <div className="graphics__options">
@@ -55,7 +85,9 @@ export function GraphicsPanel({ t, onChange, onClose }: { t: Telemetry; onChange
           </Choice>
         ))}
       </div>
-      <p className="graphics__about">{QUALITY[g.quality].about}</p>
+      <p className="graphics__about">
+        {g.world === 'real' ? QUALITY[g.quality].about : 'In the virtual world the quality sets the resolution for now (Ultra: full Retina sharpness). Shadows and effects come with the new renderer.'}
+      </p>
     </aside>
   );
 }

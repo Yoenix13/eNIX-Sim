@@ -9,17 +9,9 @@ import {
   type Viewer,
 } from 'cesium';
 import { AutogenFacades } from './autogen';
-import { renderSettings, type GraphicsQuality, type SceneryMode } from './graphicsSettings';
-import { sampleGroundHeights } from './terrain';
-
-/** What is actually on screen: the chosen scenery, or the plain globe when there is no ion token. */
-export type ActiveScenery = SceneryMode | 'flat';
-
-export interface SceneryResult {
-  active: ActiveScenery;
-  /** Set when the chosen scenery could not load and another one took over. */
-  error: string | null;
-}
+import { renderSettings, type GraphicsQuality, type SceneryMode } from '../graphicsSettings';
+import type { ActiveScenery, SceneryResult } from '../WorldRenderer';
+import { sampleGroundHeights } from './terrainSampling';
 
 /**
  * The world the aircraft flies over, and how it is drawn.

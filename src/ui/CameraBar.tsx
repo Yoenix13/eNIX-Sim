@@ -1,4 +1,4 @@
-import { CAMERA_MODES, type CameraMode } from '../camera/CameraController';
+import { CAMERA_MODES, type CameraMode } from '../camera/cameraModes';
 
 const LABELS: Record<CameraMode, string> = { chase: 'Chase', cockpit: 'Cockpit', tower: 'Tower' };
 const HINTS: Record<CameraMode, string> = {

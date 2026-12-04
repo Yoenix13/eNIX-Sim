@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { CameraMode } from './camera/CameraController';
+import type { CameraMode } from './camera/cameraModes';
 import { Simulator } from './sim/Simulator';
 import { TelemetryStore } from './sim/telemetry';
 import { Brand } from './ui/Brand';
 import { CameraBar } from './ui/CameraBar';
 import { GraphicsPanel } from './ui/GraphicsPanel';
-import type { GraphicsSettings } from './world/graphicsSettings';
 import { HelpPanel } from './ui/HelpPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
-import { createWorld } from './world/createViewer';
+import { GMMN, lineUpPosition } from './world/airports';
+import { createWorldRenderer } from './world/createWorldRenderer';
+import { loadGraphicsSettings, type GraphicsSettings } from './world/graphicsSettings';
+import { resolveGraphics, urlForSavedWorld } from './world/worldSelection';
+import type { WorldRenderer } from './world/WorldRenderer';
+
+/** Where the flight starts: lined up on runway 35R at Casablanca Mohammed V. */
+const AIRPORT = GMMN;
+const SPAWN = lineUpPosition(GMMN, '35R');
 
 /**
- * The page: a full-screen Cesium globe with the UI floating on top.
+ * The page: a full-screen 3D world (Virtual with Babylon.js, or the real Earth with Cesium)
+ * with the UI floating on top.
  *
  * React only draws the UI. The simulator runs outside React (every 3D frame) and
  * publishes a snapshot to the telemetry store a few times per second for the HUD.
@@ -28,18 +36,21 @@ export function App() {
     if (!container) return;
     let cancelled = false;
     let simulator: Simulator | null = null;
-    let destroyViewer: (() => void) | null = null;
+    let world: WorldRenderer | null = null;
+    // The address (?world=virtual|real) can override the world saved in the Graphics panel.
+    const graphics = resolveGraphics(loadGraphicsSettings(), window.location.search);
+    store.publish({ graphics });
 
     (async () => {
       try {
-        const world = await createWorld(container);
-        destroyViewer = () => world.viewer.destroy();
-        if (cancelled) return destroyViewer();
-        store.publish({ hasIon: world.hasIon });
-        world.viewer.scene.renderError.addEventListener((_scene, err) =>
-          store.publish({ status: 'error', error: describeError(err) }),
-        );
-        simulator = new Simulator(world.viewer, world.scenery, store);
+        world = await createWorldRenderer(graphics.world, container, {
+          airport: AIRPORT,
+          spawn: SPAWN,
+          onError: (err) => store.publish({ status: 'error', error: describeError(err) }),
+        });
+        if (cancelled) return world.dispose();
+        store.publish({ hasIon: !world.missingToken });
+        simulator = new Simulator(world, store, AIRPORT, SPAWN, graphics);
         setSim(simulator);
         await simulator.start();
       } catch (err) {
@@ -52,13 +63,17 @@ export function App() {
     return () => {
       cancelled = true;
       simulator?.dispose();
-      destroyViewer?.();
+      world?.dispose();
       setSim(null);
     };
   }, [store]);
 
   const selectCamera = (mode: CameraMode) => sim?.setCamera(mode);
-  const setGraphics = (g: GraphicsSettings) => sim?.setGraphics(g);
+  const setGraphics = (g: GraphicsSettings) => {
+    sim?.setGraphics(g);
+    // Each world is its own renderer and library: the simplest clean switch is a fresh page.
+    if (g.world !== t.graphics.world) window.location.assign(urlForSavedWorld(window.location.href));
+  };
 
   return (
     <div className="app">

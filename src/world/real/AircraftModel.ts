@@ -1,7 +1,7 @@
 import { Matrix3, Matrix4, Model, ShadowMode, type ModelNode, type Scene } from 'cesium';
-import type { AircraftState } from '../physics/types';
+import type { AircraftState } from '../../physics/types';
 import { aircraftModelMatrix } from './placement';
-import { ANIMATED_NODES, SurfaceAnimator, type AnimatedNode } from './surfaces';
+import { ANIMATED_NODES, SurfaceAnimator, type AnimatedNode } from '../../aircraft/surfaces';
 
 /**
  * The aircraft as a 3D model in the Cesium scene, with its control surfaces, wheels and
