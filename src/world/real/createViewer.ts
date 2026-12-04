@@ -8,8 +8,8 @@ import {
   JulianDate,
   Viewer,
 } from 'cesium';
-import { CESIUM_ION_TOKEN } from '../config';
-import { GMMN } from './airports';
+import { CESIUM_ION_TOKEN } from '../../config';
+import type { Airport } from '../airports';
 import { drawRunways } from './runwayOverlay';
 import { Scenery } from './Scenery';
 
@@ -29,7 +29,7 @@ export interface World {
  * Without a token the sim still starts, on a plain smooth globe, so the
  * physics, controls and HUD can be tried and tested.
  */
-export async function createWorld(container: HTMLElement): Promise<World> {
+export async function createWorld(container: HTMLElement, airport: Airport): Promise<World> {
   const hasIon = CESIUM_ION_TOKEN.length > 0;
   if (hasIon) Ion.defaultAccessToken = CESIUM_ION_TOKEN;
 
@@ -74,7 +74,7 @@ export async function createWorld(container: HTMLElement): Promise<World> {
   viewer.clock.currentTime = JulianDate.fromDate(today);
   viewer.clock.shouldAnimate = false;
 
-  if (!hasIon) drawRunways(viewer, GMMN);
+  if (!hasIon) drawRunways(viewer, airport);
   const scenery = new Scenery(viewer, hasIon);
 
   if (hasIon) {

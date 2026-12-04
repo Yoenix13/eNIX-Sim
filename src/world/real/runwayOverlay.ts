@@ -1,5 +1,5 @@
 import { Cartesian3, Color, PolygonHierarchy, type Viewer } from 'cesium';
-import type { Airport } from './airports';
+import type { Airport } from '../airports';
 
 const DEG = Math.PI / 180;
 
