@@ -150,6 +150,17 @@ describe('SimpleFlightModel', () => {
     expect(s.groundSpeed).toBeLessThan(0.1);
   });
 
+  it('reports the surfaces in the 3D model\'s sense (trailing edge down / right +)', () => {
+    const fm = new SimpleFlightModel();
+    fm.reset(start);
+    const s = run(fm, 0.5, () => neutral({ pitch: 1, roll: 1, yaw: 1, brakes: 1 })).surfaces;
+    expect(s.elevator).toBeLessThan(0); // stick back: trailing edge up
+    expect(s.aileronLeft).toBeGreaterThan(0); // stick right: left aileron down
+    expect(s.aileronRight).toBeLessThan(0);
+    expect(s.rudder).toBeGreaterThan(0); // right pedal: trailing edge right
+    expect(s.noseWheelSteer).toBeGreaterThan(0); // nose wheel turned right
+  });
+
   it('ignores garbage input', () => {
     const fm = new SimpleFlightModel();
     fm.reset(start);

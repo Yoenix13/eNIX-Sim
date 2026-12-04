@@ -1,18 +1,23 @@
-import { Matrix3, Matrix4, Model, ShadowMode, type Scene } from 'cesium';
+import { Matrix3, Matrix4, Model, ShadowMode, type ModelNode, type Scene } from 'cesium';
 import type { AircraftState } from '../physics/types';
 import { aircraftModelMatrix } from './placement';
+import { ANIMATED_NODES, SurfaceAnimator, type AnimatedNode } from './surfaces';
 
 /**
- * The aircraft as a 3D model in the Cesium scene.
+ * The aircraft as a 3D model in the Cesium scene, with its control surfaces, wheels and
+ * propeller moving.
  *
- * Any glTF/GLB file works. The placeholder in public/models has its origin on the ground
- * under the main wheels and a node called "propeller"; a real model should do the same
- * (or the propeller simply will not spin).
+ * Any glTF/GLB file works if it follows the contract in public/models/README.md: origin on the
+ * ground under the main wheels, and the moving parts as nodes named as in `ANIMATED_NODES`,
+ * each turning about its local X axis (see surfaces.ts). Missing nodes simply do not move.
  */
 export class AircraftModel {
   private model: Model | null = null;
-  private propellerAngle = 0;
+  private readonly animator = new SurfaceAnimator();
+  private nodes: Partial<Record<AnimatedNode, ModelNode>> | null = null;
   private readonly matrix = new Matrix4();
+  private readonly rotation = new Matrix3();
+  private readonly turn = new Matrix4();
 
   private constructor(private readonly scene: Scene) {}
 
@@ -38,21 +43,33 @@ export class AircraftModel {
     if (this.model) this.model.show = v;
   }
 
-  /** Moves the model to the aircraft's position and attitude, and turns the propeller. */
+  /** Moves the model to the aircraft's position and attitude, and moves its parts. */
   update(state: AircraftState, dt: number): void {
     if (!this.model) return;
     aircraftModelMatrix(state, this.matrix);
     Matrix4.clone(this.matrix, this.model.modelMatrix);
 
+    const angles = this.animator.update(state, dt);
     if (!this.model.ready) return;
-    const propeller = this.model.getNode('propeller');
-    if (!propeller) return;
-    // RPM → radians per frame. Above ~10 rev/s the blades blur anyway, so cap the visual speed.
-    const revPerSec = Math.min(state.engineRpm / 60, 8.5);
-    this.propellerAngle = (this.propellerAngle + revPerSec * 2 * Math.PI * dt) % (2 * Math.PI);
-    const base = propeller.originalMatrix;
-    const spin = Matrix4.fromRotationTranslation(Matrix3.fromRotationZ(this.propellerAngle));
-    propeller.matrix = Matrix4.multiply(base, spin, propeller.matrix ?? new Matrix4());
+    this.nodes ??= this.findNodes(this.model);
+    for (const name of ANIMATED_NODES) {
+      const node = this.nodes[name];
+      if (!node) continue;
+      // Each node sits on its hinge line with its local X along the hinge: turning it about
+      // local X, after its own placement, swings the part about the hinge.
+      Matrix3.fromRotationX(angles[name], this.rotation);
+      Matrix4.fromRotation(this.rotation, this.turn);
+      node.matrix = Matrix4.multiply(node.originalMatrix, this.turn, node.matrix ?? new Matrix4());
+    }
+  }
+
+  private findNodes(model: Model): Partial<Record<AnimatedNode, ModelNode>> {
+    const found: Partial<Record<AnimatedNode, ModelNode>> = {};
+    for (const name of ANIMATED_NODES) {
+      const node = model.getNode(name);
+      if (node) found[name] = node;
+    }
+    return found;
   }
 
   destroy(): void {
