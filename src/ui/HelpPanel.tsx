@@ -5,6 +5,7 @@ const CONTROLS: [string[], string][] = [
   [['+', '−'], 'Throttle (or PgUp / PgDn)'],
   [['B'], 'Brakes (hold)'],
   [['F', 'V'], 'Flaps up / down'],
+  [['Home', 'End'], 'Trim nose down / up (hold)'],
   [['C'], 'Camera: chase · cockpit · tower'],
   [['P'], 'Pause'],
   [['R'], 'Reset to runway'],
@@ -38,13 +39,14 @@ export function HelpPanel({ open, gamepadName }: { open: boolean; gamepadName: s
       <div className="help__foot">
         {gamepadName ? (
           <>
-            <span className="dot dot--live" /> {gamepadName}: left stick fly, right stick rudder, RT/LT throttle, A brakes, LB/RB flaps, Y camera
+            <span className="dot dot--live" /> {gamepadName}: left stick fly, right stick rudder, RT/LT throttle, A brakes, LB/RB flaps, D-pad trim, Y camera
           </>
         ) : (
           <>Gamepad or joystick: plug it in and press any button.</>
         )}
       </div>
-      <div className="help__foot">Take off: full throttle, hold a little right rudder (E) to stay straight, rotate at 55 kt, climb at 75 kt.</div>
+      <div className="help__foot">Take off: trim on T/O, full throttle, hold right rudder (E) to stay straight, rotate at 55 kt, climb at 75 kt.</div>
+      <div className="help__foot">Then trim: hold the attitude you want with the yoke and press Home / End until it stays there by itself.</div>
     </aside>
   );
 }

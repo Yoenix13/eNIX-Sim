@@ -23,6 +23,11 @@ export interface ControlInputs {
   brakes: number;
   /** Flap lever notch: 0 = up, 1 = 10°, 2 = 20°, 3 = 30°. */
   flapsNotch: number;
+  /**
+   * Elevator trim wheel: -1 (full nose down) … +1 (full nose up), 0 = the takeoff mark.
+   * Trim holds the elevator where the pilot wants it, so the yoke can be released.
+   */
+  pitchTrim: number;
 }
 
 /** What the outside world tells the flight model each step. */
@@ -77,6 +82,8 @@ export interface AircraftState {
   throttle: number; // 0…1, the lever position the engine sees
   flapsDeg: number; // current flap angle (moves slowly towards the lever)
   flapsNotch: number;
+  /** Elevator trim wheel position, -1 (nose down) … +1 (nose up). */
+  pitchTrim: number;
   brakes: number; // 0…1
   engineRpm: number;
   phase: FlightPhase;

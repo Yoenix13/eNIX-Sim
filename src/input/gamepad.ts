@@ -10,6 +10,8 @@ export interface GamepadReading {
   throttle: number | null;
   /** Throttle change per second (gamepads: triggers). */
   throttleRate: number;
+  /** Trim wheel direction: +1 nose up, -1 nose down, 0 hold (gamepads: D-pad down / up). */
+  trim: number;
   brakes: boolean;
   actions: SimAction[];
 }
@@ -28,6 +30,7 @@ export interface GamepadLike {
  * - "standard" gamepads (Xbox, PlayStation, most USB pads):
  *     left stick = pitch and roll, right stick X = rudder,
  *     RT / LT = throttle up / down, A = brakes, LB / RB = flaps up / down,
+ *     D-pad up / down = trim nose down / nose up (like rolling the wheel forward / back),
  *     Y = camera, Back = reset, Start = pause.
  * - Anything else is treated as a flight joystick:
  *     X = roll, Y = pitch, axis 2 = throttle lever, twist (axis 5, else 3) = rudder,
@@ -57,6 +60,7 @@ export class GamepadMapper {
         yaw: orNull(axis(2)),
         throttle: null,
         throttleRate: 0.6 * (rt - lt),
+        trim: (pressed[13] ? 1 : 0) - (pressed[12] ? 1 : 0),
         brakes: !!pressed[0],
         actions,
       };
@@ -80,6 +84,7 @@ export class GamepadMapper {
         yaw: orNull(axis(rudderAxis)),
         throttle,
         throttleRate: 0,
+        trim: 0,
         brakes: !!pressed[0],
         actions,
       };

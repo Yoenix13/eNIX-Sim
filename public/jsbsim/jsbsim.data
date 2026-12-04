@@ -477,7 +477,7 @@
                 <product>
                     <property>aero/qbar-psf</property>
                     <property>metrics/Sw-sqft</property>
-                    <value>0.027</value>
+                    <value>0.052</value> <!-- eNIX Sim: was 0.027 -->
                 </product>
             </function>
             <function name="aero/coefficient/CDDf">
@@ -971,7 +971,7 @@
 <propeller name="Fixed-Pitch 75-inch Two-Blade Propeller">
   <ixx> 1.67 </ixx>
   <diameter unit="IN"> 75.0 </diameter>
-  <numblades> 2 </numblades>
+  <numblades> 2 </numblades> <cp_factor> 1.16 </cp_factor> <ct_factor> 1.20 </ct_factor> <!-- eNIX Sim tuning -->
   <minpitch> 22 </minpitch>
   <maxpitch> 22 </maxpitch>
 

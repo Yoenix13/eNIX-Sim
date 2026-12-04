@@ -21,6 +21,30 @@ const CRASH_SINK_RATE = 5.1;
 /** The c172p wing stalls at 0.28 rad angle of attack; warn a little before, like the stall horn. */
 const STALL_WARNING_ALPHA = 0.24;
 
+/**
+ * How far the trim wheel moves the elevator, in JSBSim's pitch-trim units (a fraction of full
+ * elevator travel). Measured on the tuned c172p: hands-off flight needs about -0.08 at 60 kt
+ * with flaps 30 and +0.21 at 105 kt, so ±0.4 covers every speed with margin to spare.
+ */
+const PITCH_TRIM_AUTHORITY = 0.4;
+
+/**
+ * Ground-adjustable tabs. A real 172 has fixed tabs on an aileron and on the rudder that a
+ * mechanic bends until the aircraft flies straight hands-off in cruise. Without them the c172p
+ * rolls left (propeller torque) by about 2° every second. Values found by trimming JSBSim at
+ * 105 kt, 2,640 RPM: hands-off, the wings then stay within half a degree for a minute.
+ * Like the real aircraft, the rigging only holds near cruise power: at full power and climb
+ * speed the left-turning tendency is stronger, so the pilot holds right rudder.
+ * In JSBSim units: aileron positive = roll right; rudder positive = nose LEFT.
+ */
+const AILERON_TAB = 0.039;
+const RUDDER_TAB = -0.003;
+
+const NEUTRAL_CONTROLS: ControlInputs = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, pitchTrim: 0 };
+
+const LB = 0.45359237; // kg per pound
+const AVGAS_LB_PER_LITER = 6 / 3.785411784; // avgas weighs 6 lb per US gallon
+
 /** Every JSBSim property the sim reads or writes. Bound once, then used by number. */
 const PROPS = {
   // pilot inputs
@@ -33,6 +57,18 @@ const PROPS = {
   leftBrake: 'fcs/left-brake-cmd-norm',
   rightBrake: 'fcs/right-brake-cmd-norm',
   flaps: 'fcs/flap-cmd-norm',
+  pitchTrim: 'fcs/pitch-trim-cmd-norm',
+  rollTrim: 'fcs/roll-trim-cmd-norm',
+  yawTrim: 'fcs/yaw-trim-cmd-norm',
+  // loading
+  frontLeftSeat: 'inertia/pointmass-weight-lbs[0]',
+  frontRightSeat: 'inertia/pointmass-weight-lbs[1]',
+  rearLeftSeat: 'inertia/pointmass-weight-lbs[2]',
+  rearRightSeat: 'inertia/pointmass-weight-lbs[3]',
+  baggage: 'inertia/pointmass-weight-lbs[4]',
+  leftTank: 'propulsion/tank[0]/contents-lbs',
+  rightTank: 'propulsion/tank[1]/contents-lbs',
+  weight: 'inertia/weight-lbs',
   // engine (phase 5 turns these into real switches)
   setRunning: 'propulsion/set-running',
   magnetos: 'propulsion/magneto_cmd',
@@ -48,6 +84,9 @@ const PROPS = {
   icTerrain: 'ic/terrain-elevation-ft',
   icAgl: 'ic/h-agl-ft',
   icSpeed: 'ic/vc-kts',
+  icU: 'ic/u-fps',
+  icV: 'ic/v-fps',
+  icW: 'ic/w-fps',
   icPitch: 'ic/theta-rad',
   icRoll: 'ic/phi-rad',
   // outputs
@@ -69,6 +108,17 @@ const PROPS = {
 } as const;
 
 type PropName = keyof typeof PROPS;
+
+/** What is on board. Applied at the next `reset`. */
+export interface Loading {
+  /** Pilot and front passenger, kg each (0 = empty seat). */
+  frontSeats: [number, number];
+  /** Rear passengers, kg each. */
+  rearSeats: [number, number];
+  baggage: number; // kg
+  /** Avgas in each wing tank, liters. */
+  fuelPerTank: number;
+}
 
 /**
  * JSBSim (the open-source flight dynamics engine used by FlightGear and many research
@@ -92,7 +142,13 @@ export class JSBSimFlightModel implements FlightModel {
   private sinkRate = 0;
   private geoidOffset = 0;
   private groundHeight = 0;
-  private inputs: ControlInputs = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0 };
+  private inputs: ControlInputs = { ...NEUTRAL_CONTROLS };
+  /**
+   * Pitch trim JSBSim found when starting in the air, so an air start flies level hands-off.
+   * The pilot's trim wheel works on top of it. Zero for ground starts.
+   */
+  private startTrim = 0;
+  private loading: Loading | null = null;
   private crashedState: AircraftState | null = null;
 
   /** Loads the WebAssembly module and the c172p. */
@@ -130,9 +186,20 @@ export class JSBSimFlightModel implements FlightModel {
     ];
   }
 
+  /** Seats, baggage and fuel. Without a call JSBSim's c172p default load is used. */
+  setLoading(loading: Loading): void {
+    this.loading = loading;
+  }
+
+  /** Total weight with the current loading, kg. */
+  get weight(): number {
+    return this.fdm.get(this.h.weight) * LB;
+  }
+
   reset(ic: InitialConditions): void {
     const f = this.fdm;
     const h = this.h;
+    this.applyLoading();
     this.geoidOffset = ic.geoidOffset;
     this.phase = ic.onGround ? 'ground' : 'air';
     this.lastTouchdownRate = null;
@@ -150,13 +217,25 @@ export class JSBSimFlightModel implements FlightModel {
     f.set(h.icHeading, ic.heading);
     f.set(h.icPitch, 0);
     f.set(h.icRoll, 0);
+    // JSBSim sets an airspeed by scaling the last initial velocity. After a standing start that
+    // velocity is zero and has no direction, and the next air start would fly tail first
+    // (angle of attack 180°, failed trim). Point it along the nose first.
+    f.set(h.icU, 1);
+    f.set(h.icV, 0);
+    f.set(h.icW, 0);
     f.set(h.icSpeed, ic.airspeed / KT);
     f.set(h.icAgl, (cg.height - groundHeight) / FT);
+    this.startTrim = 0;
+    // Start from centered controls: JSBSim trims an air start around them, and the last
+    // flight's yoke position must not leak into that trim.
+    this.inputs = { ...NEUTRAL_CONTROLS };
     this.applyInputs(this.inputs);
     f.runIC();
     this.startEngine();
     // Let the aircraft settle on its springs (ground) or find level flight (air).
     f.trim(ic.onGround ? 2 : 1);
+    if (!ic.onGround) this.startTrim = f.get(h.pitchTrim);
+    this.applyInputs(this.inputs);
     this.startEngine();
   }
 
@@ -219,6 +298,7 @@ export class JSBSimFlightModel implements FlightModel {
       throttle: this.inputs.throttle,
       flapsDeg: f.get(h.flapsDeg),
       flapsNotch: this.inputs.flapsNotch,
+      pitchTrim: clamp(this.inputs.pitchTrim, -1, 1),
       brakes: this.inputs.brakes,
       engineRpm: f.get(h.rpm),
       phase: this.phase,
@@ -244,6 +324,25 @@ export class JSBSimFlightModel implements FlightModel {
     f.set(h.leftBrake, clamp(c.brakes, 0, 1));
     f.set(h.rightBrake, clamp(c.brakes, 0, 1));
     f.set(h.flaps, clamp(Math.round(c.flapsNotch), 0, 3) / 3);
+    // JSBSim adds pitch trim to the elevator, positive = nose down: the opposite of our wheel.
+    f.set(h.pitchTrim, this.startTrim - clamp(c.pitchTrim, -1, 1) * PITCH_TRIM_AUTHORITY);
+    f.set(h.rollTrim, AILERON_TAB);
+    f.set(h.yawTrim, RUDDER_TAB);
+  }
+
+  private applyLoading(): void {
+    const l = this.loading;
+    if (!l) return;
+    const f = this.fdm;
+    const h = this.h;
+    f.set(h.frontLeftSeat, l.frontSeats[0] / LB);
+    f.set(h.frontRightSeat, l.frontSeats[1] / LB);
+    f.set(h.rearLeftSeat, l.rearSeats[0] / LB);
+    f.set(h.rearRightSeat, l.rearSeats[1] / LB);
+    f.set(h.baggage, l.baggage / LB);
+    const fuelLb = l.fuelPerTank * AVGAS_LB_PER_LITER;
+    f.set(h.leftTank, fuelLb);
+    f.set(h.rightTank, fuelLb);
   }
 
   /** Engine running with both magnetos on. Phase 5 replaces this with a real start-up. */

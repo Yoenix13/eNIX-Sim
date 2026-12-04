@@ -31,6 +31,12 @@ describe('keyName', () => {
     expect(keyName({ key: 'Q', code: 'KeyQ' })).toBe('q');
     expect(keyName({ key: 'PageUp', code: 'PageUp' })).toBe('PageUp');
   });
+
+  it('reads numpad 7 / 1 as Home / End (trim) with Num Lock on or off', () => {
+    expect(keyName({ key: '7', code: 'Numpad7' })).toBe('Home');
+    expect(keyName({ key: 'End', code: 'Numpad1' })).toBe('End');
+    expect(keyName({ key: '7', code: 'Digit7' })).toBe('7');
+  });
 });
 
 describe('GamepadMapper', () => {
@@ -42,6 +48,14 @@ describe('GamepadMapper', () => {
     expect(r.yaw).toBe(-1);
     expect(r.brakes).toBe(true);
     expect(r.actions).toEqual(['flapsDown']);
+  });
+
+  it('trims with the D-pad: down = nose up, up = nose down, held', () => {
+    const m = new GamepadMapper();
+    expect(m.read(pad([0, 0, 0, 0], [13])).trim).toBe(1);
+    expect(m.read(pad([0, 0, 0, 0], [13])).trim).toBe(1); // keeps going while held
+    expect(m.read(pad([0, 0, 0, 0], [12])).trim).toBe(-1);
+    expect(m.read(pad([0, 0, 0, 0], [])).trim).toBe(0);
   });
 
   it('fires a button action only once per press', () => {

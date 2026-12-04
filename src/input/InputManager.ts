@@ -6,6 +6,11 @@ import type { SimAction } from './types';
 
 const MAX_FLAPS_NOTCH = 3;
 const KEYBOARD_THROTTLE_RATE = 0.5; // full travel in 2 seconds
+/**
+ * Trim wheel speed while a trim key is held: from the takeoff mark to full in 4 seconds.
+ * Slow on purpose, like turning a real wheel: a short tap is a small correction.
+ */
+const TRIM_RATE = 0.25;
 
 /**
  * Merges keyboard and gamepad into one set of flight controls.
@@ -14,7 +19,7 @@ const KEYBOARD_THROTTLE_RATE = 0.5; // full travel in 2 seconds
  * keyboard; when it rests in the center the keyboard takes over again.
  */
 export class InputManager {
-  readonly controls: ControlInputs = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0 };
+  readonly controls: ControlInputs = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, pitchTrim: 0 };
   gamepadName: string | null = null;
 
   private readonly keyboard: KeyboardInput;
@@ -42,6 +47,7 @@ export class InputManager {
     c.yaw = this.keyYaw;
     c.throttle += kb.axis(HELD_KEYS.throttleDown, HELD_KEYS.throttleUp) * KEYBOARD_THROTTLE_RATE * dt;
     c.brakes = kb.isHeld(HELD_KEYS.brakes) ? 1 : 0;
+    let trim = kb.axis(HELD_KEYS.trimNoseDown, HELD_KEYS.trimNoseUp);
 
     const pad = firstGamepad();
     this.gamepadName = pad ? cleanName(pad.id) : null;
@@ -53,14 +59,16 @@ export class InputManager {
       if (g.throttle !== null) c.throttle = g.throttle;
       c.throttle += g.throttleRate * dt;
       if (g.brakes) c.brakes = 1;
+      if (g.trim !== 0) trim = g.trim;
       g.actions.forEach((a) => this.handleAction(a));
     }
     c.throttle = Math.min(1, Math.max(0, c.throttle));
+    c.pitchTrim = Math.min(1, Math.max(-1, c.pitchTrim + trim * TRIM_RATE * dt));
   }
 
-  /** Back to the takeoff configuration: idle, flaps up, controls centered. */
+  /** Back to the takeoff configuration: idle, flaps up, trim on the takeoff mark, controls centered. */
   resetControls(): void {
-    Object.assign(this.controls, { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0 });
+    Object.assign(this.controls, { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, pitchTrim: 0 });
     this.keyPitch = this.keyRoll = this.keyYaw = 0;
   }
 

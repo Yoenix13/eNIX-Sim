@@ -26,6 +26,7 @@ const neutral = (over: Partial<ControlInputs> = {}): ControlInputs => ({
   throttle: 0,
   brakes: 0,
   flapsNotch: 0,
+  pitchTrim: 0,
   ...over,
 });
 
@@ -103,6 +104,15 @@ describe('SimpleFlightModel', () => {
     const turned = (s.heading - h0 + 2 * Math.PI) % (2 * Math.PI);
     expect(turned).toBeGreaterThan(10 * DEG);
     expect(turned).toBeLessThan(Math.PI);
+  });
+
+  it('nose-up trim pitches the nose up with the yoke released', () => {
+    const pitchAfter = (pitchTrim: number) => {
+      const fm = new SimpleFlightModel();
+      takeOff(fm);
+      return run(fm, 3, () => neutral({ throttle: 0.8, pitchTrim })).pitch;
+    };
+    expect(pitchAfter(0.5)).toBeGreaterThan(pitchAfter(0) + 2 * DEG);
   });
 
   it('stalls when pulled hard at idle', () => {
