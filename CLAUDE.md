@@ -115,7 +115,13 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
 - UI follows SkyBrief: dark glass panels, cyan (`--cyan`) for live values, amber for selected/caution,
   red for warnings, uppercase spaced labels, monospace numbers. Reuse the CSS variables in `styles.css`.
 
-## Roadmap (8 phases)
+## Roadmap
+
+**The live plan is `docs/ROADMAP.md`** (virtual offline world on Babylon.js, desktop app with
+Tauri, cockpit, systems, checklists, navigation, ATC, AI crew). Agents take the first unchecked
+item there, one per run. The original 8 phases below are kept for history.
+
+## Original roadmap (8 phases)
 
 1. **World** (done): Cesium globe with terrain and imagery, C172 placeholder on GMMN 35R,
    simple physics, keyboard + gamepad, chase / cockpit / tower cameras, HUD, help panel.
