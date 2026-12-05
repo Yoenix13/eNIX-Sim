@@ -107,6 +107,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
       this.sky.update(this.camera.camera.position.y);
       first = false;
       this.water.update(dt);
+      for (const airport of this.airports) airport.update(this.camera.camera);
     });
 
     this.engine.runRenderLoop(() => {

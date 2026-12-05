@@ -4,10 +4,15 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { buildAirportGeometry, SURFACE_LAYERS, type SurfaceLayer } from '../island/airportGeometry';
-import type { AirportFile } from '../island/airportLayout';
+import { gridToMap, type AirportFile } from '../island/airportLayout';
+import { buildAirportLighting } from '../island/airportLights';
+import { buildAirportSigns } from '../island/airportSigns';
 import type { IslandTerrain } from '../island/IslandTerrain';
 import { asphaltTexture, concreteTexture, rubberTexture } from './terrainTextures';
+import { VirtualAirportFixtures } from './VirtualAirportFixtures';
+import { VirtualAirportLights } from './VirtualAirportLights';
 
 interface LayerLook {
   /** The surface's average colour as seen (sRGB), texture included. */
@@ -38,17 +43,22 @@ const LOOKS: Record<SurfaceLayer, LayerLook> = {
 };
 
 /**
- * An airport's paved surfaces and markings in the Babylon.js scene: one mesh and one PBR
- * material per layer (seven draw calls for the whole airport), on the island's terrain.
+ * An airport in the Babylon.js scene: its paved surfaces and markings (one mesh and one PBR
+ * material per layer, seven draw calls), its lights (one point mesh) and its signs, PAPI boxes
+ * and wind cones, on the island's terrain.
  *
  * The layers are only centimeters apart, too close for the depth buffer kilometers away, so each
  * one is also drawn with a growing polygon offset: the paint always wins over the asphalt, the
  * runway over the taxiway joining it, the apron's concrete over a taxiway's end.
  */
 export class VirtualAirport {
+  /** The ground surfaces (they receive the aircraft's shadow). */
   readonly meshes: Mesh[] = [];
   private readonly textures: Texture[] = [];
   private readonly materials: PBRMaterial[] = [];
+  private readonly lights: VirtualAirportLights;
+  private readonly fixtures: VirtualAirportFixtures;
+  private readonly start = performance.now();
 
   constructor(scene: Scene, file: AirportFile, terrain: IslandTerrain) {
     const geometry = buildAirportGeometry(file);
@@ -110,9 +120,22 @@ export class VirtualAirport {
       this.meshes.push(mesh);
       this.materials.push(material);
     });
+
+    const lighting = buildAirportLighting(file);
+    this.lights = new VirtualAirportLights(scene, lighting.lights, terrain);
+    const windsocks = file.windsocks.map((p) => gridToMap(file, p));
+    this.fixtures = new VirtualAirportFixtures(scene, buildAirportSigns(file), lighting.papi, windsocks, terrain);
+  }
+
+  /** Once per frame: the lights' shader inputs and the wind cones' sway. */
+  update(camera: Camera): void {
+    this.lights.update(camera);
+    this.fixtures.update((performance.now() - this.start) / 1000);
   }
 
   dispose(): void {
+    this.lights.dispose();
+    this.fixtures.dispose();
     for (const mesh of this.meshes) mesh.dispose();
     for (const material of this.materials) material.dispose();
     for (const texture of this.textures) texture.dispose();

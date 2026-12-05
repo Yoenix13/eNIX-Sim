@@ -72,8 +72,14 @@ here first, then do the first one.
     designation, centerline, aiming point, touchdown zone, side stripes, taxiway centerlines that
     curve into every turn and onto the runway, holding positions, stand lead-in lines, stop bars
     and numbers); start on a runway or at a stand (`?spawn=27`, `?spawn=stand3`).
-  - [ ] **A4b. Lights and signs.** Edge, centerline, threshold and approach lights, a working
-    PAPI, taxiway signs, a windsock.
+  - [x] **A4b. Lights and signs.** Done: runway edge lights (yellow over the last 600 m),
+    threshold/end lights, centerline lights with the red/white end coding, a CAT I approach
+    system with a crossbar and sequenced flashers, a working PAPI on every runway end, blue
+    taxiway and apron edge lights, flashing runway guard lights, holding-position signs (location
+    + mandatory, made automatically) and destination signs from the file, three wind cones (calm
+    until B1 brings wind: `VirtualAirportFixtures.setWind`). All lights are one point mesh whose
+    shader does the beams, PAPI colour, flashing and haze, so they cost the CPU nothing. They are
+    on day and night for now; A7 dims them by day.
   - [ ] **A4c. Buildings.** A terminal, the tower (the tower view stands in its cab), hangars and
     a fuel station.
 - [ ] **A5. Second and third airfields.**

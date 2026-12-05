@@ -76,12 +76,15 @@ src/
                          terrainMesh.ts (chunks, LOD, skirts), loadIsland.ts (fetch + gunzip),
                          airports/enxi.json (ENXI layout), airportLayout.ts (file format, grid →
                          map → degrees, Airport, stands), enxi.ts, airportGeometry.ts (pavement and
-                         ICAO markings as triangles by layer), paintFont.ts (painted numerals)
+                         ICAO markings as triangles by layer), paintFont.ts (painted numerals),
+                         airportGraph.ts (runway frames, taxiway edges, holds), airportLights.ts
+                         (every light: colour, beam, PAPI angle, flash), airportSigns.ts, windsock.ts
     virtual/             Babylon.js only: VirtualWorldRenderer (island, runways, sun shadows,
                          HDR pipeline with ACES + MSAA/FXAA), VirtualSky (scattering sky, sky IBL, sun,
                          haze), VirtualTerrain (chunks + splat shader), VirtualWater (sea + river),
                          terrainTextures (canvas-painted textures), VirtualAirport (one mesh per
-                         surface layer), VirtualAircraft, VirtualCamera;
+                         surface layer), VirtualAirportLights (GL points shader), VirtualAirportFixtures
+                         (sign atlas, PAPI boxes, wind cones), VirtualAircraft, VirtualCamera;
                          renderer-free: localFrame.ts (lat/lon →
                          flat scene), sun.ts (sun direction and colour)
   ui/                    React components (HUD, help, brand, camera bar, notices)
@@ -127,6 +130,11 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
   growing polygon offsets (centimeter lifts alone z-fight kilometers away). Runway designations
   must match the magnetic heading (true + 1.5° at ENXI; tested). The Virtual world starts at ENXI
   (runway 27 by default), the Real world at GMMN 35R; `?spawn=` picks a runway or `standN`.
+- Airport lights are GL points (`VirtualAirportLights`): the vertex shader does the beam, the PAPI
+  colour (white above the unit's angle), flashing and haze, and pulls each point towards the
+  camera so in-pavement lights beat the asphalt's polygon offset. GLSL comments must not sit on
+  the same line as declarations (Babylon's shader processor broke on one). Sign faces need their
+  own polygon offset in front of the sign body, or half of each face disappears.
 - Virtual world look: HDR rendering, tone mapped ONCE by the `DefaultRenderingPipeline` (ACES). The
   SkyMaterial runs with `rawHdrOutput` (no tone map of its own) and `luminance` 0.1 as a plain gain;
   the same sky is rendered once into a reflection probe that is `scene.environmentTexture` (image
@@ -184,7 +192,7 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
 **The live plan is `docs/ROADMAP.md`** (virtual offline world on Babylon.js, desktop app with
 Tauri, cockpit, systems, checklists, navigation, ATC, AI crew). Agents take the first unchecked
 item there, one per run. Done so far: A1 (world abstraction), A2 (Babylon.js renderer), A3 (eNIX Island),
-A4a (ENXI layout, pavement and markings). The original 8 phases below are kept for history.
+A4a (ENXI layout, pavement and markings), A4b (ENXI lights, PAPI, signs, wind cones). The original 8 phases below are kept for history.
 
 ## Original roadmap (8 phases)
 
