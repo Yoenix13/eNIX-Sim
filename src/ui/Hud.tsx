@@ -5,7 +5,7 @@ import { feet, fpm, headingDeg, knots, percent, trimSetting } from './format';
  * The flight data strip at the bottom of the screen:
  * airspeed, altitude, heading, vertical speed, throttle, flaps and elevator trim.
  */
-export function Hud({ a, gamepadName }: { a: AircraftState; gamepadName: string | null }) {
+export function Hud({ a, gamepadName, parkingBrake }: { a: AircraftState; gamepadName: string | null; parkingBrake: boolean }) {
   const climbing = a.verticalSpeed > 0.25;
   const descending = a.verticalSpeed < -0.25;
   const trim = trimSetting(a.pitchTrim);
@@ -57,7 +57,11 @@ export function Hud({ a, gamepadName }: { a: AircraftState; gamepadName: string 
         </div>
       </div>
       <div className="hud__chips">
-        {a.brakes > 0 && <span className="pill pill--amber">BRAKES</span>}
+        {parkingBrake ? (
+          <span className="pill pill--amber">PARKING BRAKE</span>
+        ) : (
+          a.brakes > 0 && <span className="pill pill--amber">BRAKES</span>
+        )}
         {a.stallWarning && <span className="pill pill--red pill--blink">STALL</span>}
         {gamepadName && <span className="pill">🎮 {gamepadName}</span>}
       </div>

@@ -21,6 +21,8 @@ describe('startPosition', () => {
     expect(startPosition('virtual', '?spawn=09').spawn.label).toBe('ENXI RWY 09');
     expect(startPosition('virtual', '?spawn=rwy14').spawn.label).toBe('ENXI RWY 14');
     expect(startPosition('virtual', '?spawn=stand3').spawn.label).toBe('ENXI STAND 3');
+    expect(startPosition('virtual', '?spawn=stand3').spawn.parked).toBe(true);
+    expect(startPosition('virtual', '?spawn=27').spawn.parked).toBeFalsy();
     expect(startPosition('virtual', '?spawn=35R').spawn.label).toBe('ENXI RWY 27');
     expect(startPosition('real', '?spawn=17L').spawn.label).toBe('GMMN RWY 17L');
   });

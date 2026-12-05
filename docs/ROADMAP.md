@@ -63,7 +63,7 @@ here first, then do the first one.
   - Terrain chunks with LOD, splat textures (grass, rock, sand, farmland), ocean with waves and
     reflections.
   - Ground height for the physics comes from the same heightmap, not from GPU picking.
-- [ ] **A4. Home airport "eNIX International" (code ENXI).** Built in three steps, each merged
+- [x] **A4. Home airport "eNIX International" (code ENXI).** Built in three steps, each merged
   on its own:
   - [x] **A4a. Layout, pavement and markings.** Done: `src/world/island/airports/enxi.json`
     (airport grid, runways 09/27 3,000 m and 14/32 1,800 m, taxiway graph A/B with holds,
@@ -80,8 +80,14 @@ here first, then do the first one.
     until B1 brings wind: `VirtualAirportFixtures.setWind`). All lights are one point mesh whose
     shader does the beams, PAPI colour, flashing and haze, so they cost the CPU nothing. They are
     on day and night for now; A7 dims them by day.
-  - [ ] **A4c. Buildings.** A terminal, the tower (the tower view stands in its cab), hangars and
-    a fuel station.
+  - [x] **A4c. Buildings.** Done: buildings listed in the airport JSON and built as simple
+    solids (`airportBuildings.ts`): a terminal with a glass concourse, a main hall under a white
+    floating roof, the airport's name board and a jet bridge at every large stand; three hangars
+    with ribbed walls, arched roofs and doors; a fuel station and its tanks; the control tower
+    with a glass cab (the tower view stands in it; a test checks it sees every stand), a rotating
+    beacon and red obstruction lights. Their shadows on the apron are flat decals worked out from
+    the sun (the sun's shadow map only covers the aircraft). A parking brake (`.`) is set when
+    you start at a stand, so idle thrust no longer creeps the aircraft into the terminal.
 - [ ] **A5. Second and third airfields.**
   - A small grass strip in the hills, and a mountain airport with a short sloped runway, from
     the same JSON format.

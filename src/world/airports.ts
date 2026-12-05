@@ -54,6 +54,8 @@ export interface SpawnPoint {
   /** Elevation of this point above mean sea level, meters (from the airport data). */
   elevationMsl: number;
   label: string;
+  /** Parked at a stand: the flight starts with the parking brake set. */
+  parked?: boolean;
 }
 
 const DEG = Math.PI / 180;

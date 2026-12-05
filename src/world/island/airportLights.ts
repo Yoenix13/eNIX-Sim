@@ -15,6 +15,7 @@
  *                        pilot sees two white and two red
  *   taxiway edge lights  blue, every 30 m along paved taxiways and the aprons
  *   runway guard lights  a pair of yellow lights at each holding position, flashing in turn
+ *   aerodrome beacon     white and green flashes from the tower's mast, red obstruction lights
  *
  * Each light is a point the renderer draws as a glow, with a colour, a beam (the directions it
  * is seen from) and, for some, a flash pattern or the PAPI's colour change. Pure and tested.
@@ -90,7 +91,22 @@ export function buildAirportLighting(file: AirportFile): AirportLighting {
   }
   taxiwayLights(file, graph, lights);
   guardLights(graph, lights);
+  towerLights(file, graph, lights);
   return { lights, papi };
+}
+
+/**
+ * The aerodrome beacon on the tower's mast (white and green flashes, seen all round, about 15 a
+ * minute) and two steady red obstruction lights on the cab roof.
+ */
+function towerLights(file: AirportFile, graph: AirportGraph, out: AirportLight[]): void {
+  const p = graph.at(file.tower.x, file.tower.y);
+  const top = file.tower.heightM + 7.8;
+  out.push(light(p, top, LIGHT_COLORS.white, null, 180, { intensity: 5, size: 1.5, flash: { period: 4, phase: 0, duty: 0.08 } }));
+  out.push(light(p, top, LIGHT_COLORS.green, null, 180, { intensity: 5, size: 1.5, flash: { period: 4, phase: 0.5, duty: 0.08 } }));
+  for (const side of [-1, 1]) {
+    out.push(light(add(p, [side * 5.4, 0]), file.tower.heightM + 2.9, LIGHT_COLORS.red, null, 180, { intensity: 1.5, size: 0.6 }));
+  }
 }
 
 function aimingDistance(rwy: RunwayFrame): number {
@@ -234,6 +250,7 @@ function taxiwayLights(file: AirportFile, graph: AirportGraph, out: AirportLight
       return len(sub(p, add(edge.pa, mul(d, s)))) < edge.width / 2 + 8;
     });
   for (const apron of file.aprons) {
+    if (apron.landside) continue;
     const pts = apron.polygon.map(([x, y]) => graph.at(x, y));
     const area = pts.reduce((a, p, i) => a + (p[0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * p[1]), 0);
     pts.forEach((a, i) => {

@@ -83,7 +83,7 @@ export function App() {
       {t.status === 'running' && t.graphicsOpen && (
         <GraphicsPanel t={t} onChange={setGraphics} onClose={() => sim?.setGraphicsOpen(false)} />
       )}
-      {t.aircraft && <Hud a={t.aircraft} gamepadName={t.gamepadName} />}
+      {t.aircraft && <Hud a={t.aircraft} gamepadName={t.gamepadName} parkingBrake={t.parkingBrake} />}
       <HelpPanel open={t.helpOpen} gamepadName={t.gamepadName} />
       <Notices t={t} />
     </div>

@@ -5,12 +5,14 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
+import { buildAirportBuildings } from '../island/airportBuildings';
 import { buildAirportGeometry, SURFACE_LAYERS, type SurfaceLayer } from '../island/airportGeometry';
 import { gridToMap, type AirportFile } from '../island/airportLayout';
 import { buildAirportLighting } from '../island/airportLights';
 import { buildAirportSigns } from '../island/airportSigns';
 import type { IslandTerrain } from '../island/IslandTerrain';
 import { asphaltTexture, concreteTexture, rubberTexture } from './terrainTextures';
+import { VirtualAirportBuildings } from './VirtualAirportBuildings';
 import { VirtualAirportFixtures } from './VirtualAirportFixtures';
 import { VirtualAirportLights } from './VirtualAirportLights';
 
@@ -44,8 +46,8 @@ const LOOKS: Record<SurfaceLayer, LayerLook> = {
 
 /**
  * An airport in the Babylon.js scene: its paved surfaces and markings (one mesh and one PBR
- * material per layer, seven draw calls), its lights (one point mesh) and its signs, PAPI boxes
- * and wind cones, on the island's terrain.
+ * material per layer, seven draw calls), its lights (one point mesh), its signs, PAPI boxes and
+ * wind cones, and its buildings, on the island's terrain.
  *
  * The layers are only centimeters apart, too close for the depth buffer kilometers away, so each
  * one is also drawn with a growing polygon offset: the paint always wins over the asphalt, the
@@ -58,9 +60,11 @@ export class VirtualAirport {
   private readonly materials: PBRMaterial[] = [];
   private readonly lights: VirtualAirportLights;
   private readonly fixtures: VirtualAirportFixtures;
+  private readonly buildings: VirtualAirportBuildings;
   private readonly start = performance.now();
 
-  constructor(scene: Scene, file: AirportFile, terrain: IslandTerrain) {
+  /** `toSun`: the sun's direction (scene axes), for the buildings' shadows on the ground. */
+  constructor(scene: Scene, file: AirportFile, terrain: IslandTerrain, toSun: { x: number; y: number; z: number }) {
     const geometry = buildAirportGeometry(file);
     const textures = {
       asphalt: asphaltTexture(scene),
@@ -125,6 +129,7 @@ export class VirtualAirport {
     this.lights = new VirtualAirportLights(scene, lighting.lights, terrain);
     const windsocks = file.windsocks.map((p) => gridToMap(file, p));
     this.fixtures = new VirtualAirportFixtures(scene, buildAirportSigns(file), lighting.papi, windsocks, terrain);
+    this.buildings = new VirtualAirportBuildings(scene, buildAirportBuildings(file), terrain, toSun);
   }
 
   /** Once per frame: the lights' shader inputs and the wind cones' sway. */
@@ -136,6 +141,7 @@ export class VirtualAirport {
   dispose(): void {
     this.lights.dispose();
     this.fixtures.dispose();
+    this.buildings.dispose();
     for (const mesh of this.meshes) mesh.dispose();
     for (const material of this.materials) material.dispose();
     for (const texture of this.textures) texture.dispose();

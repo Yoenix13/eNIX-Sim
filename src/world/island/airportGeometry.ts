@@ -327,7 +327,7 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
   }
 
   // ---- Aprons and stands ----
-  for (const apron of file.aprons) b.polygon('apron', apron.polygon.map(([x, y]) => at(x, y)));
+  for (const apron of file.aprons) b.polygon(apron.landside ? 'taxiway' : 'apron', apron.polygon.map(([x, y]) => at(x, y)));
   for (const stand of file.stands) {
     const p = nodeAt(stand.node);
     const h = (stand.headingDeg * Math.PI) / 180;
