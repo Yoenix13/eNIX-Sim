@@ -29,7 +29,8 @@ interface Chunk {
 /**
  * eNIX Island's ground in Babylon.js: 16 × 16 chunks whose detail follows the camera (every
  * 29 m sample nearby, every 470 m far away), with one physically based material that blends
- * grass, rock, sand and farm fields from the per-vertex weights of `landcover.ts`.
+ * grass, rock, sand and farm fields from the per-vertex weights of `landcover.ts`, with a forest
+ * canopy painted over the wooded ground.
  */
 export class VirtualTerrain {
   private readonly chunks: Chunk[] = [];
@@ -106,6 +107,7 @@ export class VirtualTerrain {
     vertexData.indices = data.indices;
     vertexData.applyToMesh(chunk.mesh, false);
     chunk.mesh.setVerticesData('splat', data.splats, false, 4);
+    chunk.mesh.setVerticesData('forest', data.forests, false, 1);
     chunk.mesh.receiveShadows = this.receiveShadows;
     chunk.lod = lod;
   }
@@ -124,14 +126,16 @@ export class VirtualTerrain {
     // Grass and soil reflect only a little of the sky.
     m.environmentIntensity = 0.75;
     m.AddAttribute('splat');
+    m.AddAttribute('forest');
     m.AddUniform('grassTex', 'sampler2D', grassTexture(scene));
     m.AddUniform('rockTex', 'sampler2D', rockTexture(scene));
     m.AddUniform('sandTex', 'sampler2D', sandTexture(scene));
     m.AddUniform('macroTex', 'sampler2D', macroTexture(scene));
-    m.Vertex_Definitions('attribute vec4 splat; varying vec4 vSplat;');
-    m.Vertex_MainEnd('vSplat = splat;');
+    m.Vertex_Definitions('attribute vec4 splat; attribute float forest; varying vec4 vSplat; varying float vForest;');
+    m.Vertex_MainEnd('vSplat = splat; vForest = forest;');
     m.Fragment_Definitions(`
 varying vec4 vSplat;
+varying float vForest;
 float enixHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // Farm plots of 260 × 180 m, turned slightly off north; about half are split in two, so plot
 // sizes vary. Each plot has its own crop colour and its rows run one way or the other.
@@ -165,6 +169,17 @@ vec3 farmC = enixField(wp) * mix(0.8, 1.15, toLinearSpace(texture2D(grassTex, wp
 vec4 w = max(vSplat, vec4(0.0));
 w /= max(w.x + w.y + w.z + w.w, 1e-4);
 surfaceAlbedo = grassC * w.x + rockC * w.y + sandC * w.z + farmC * w.w;
+// Woods: from afar, a dark canopy of tree crowns (bright and dark crowns in clumps, a few
+// darker gaps); near the camera the 3D trees stand on it and it reads as the shaded forest floor.
+// (Only where there are woods: the two extra texture reads cost on slow GPUs.)
+if (vForest > 0.02) {
+  float crowns = texture2D(macroTex, wp / 37.0).r;
+  float clumps = texture2D(macroTex, wp / 260.0).r;
+  vec3 canopyC = mix(vec3(0.022, 0.042, 0.018), vec3(0.055, 0.085, 0.03), smoothstep(0.3, 0.75, crowns));
+  canopyC *= mix(0.75, 1.2, clumps) * mix(0.85, 1.1, macro);
+  float wood = smoothstep(0.05, 0.6, vForest) * (w.x + w.w);
+  surfaceAlbedo = mix(surfaceAlbedo, canopyC, wood);
+}
 `);
     return m;
   }

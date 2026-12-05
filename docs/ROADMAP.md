@@ -98,9 +98,18 @@ here first, then do the first one.
   ground callback in `bridge.cpp`), and grass has its own friction (takeoff roll about +20 %, as
   the POH says). A Start panel (click Position) picks any airport, runway or stand.
 - [ ] **A6. Scenery detail.**
-  - Instanced trees and forests, towns of autogen houses along roads, a road network, lit
-    windows at night.
-  - LOD and impostors to keep 60 fps.
+  - [x] **A6a. Forests and trees.** Done: woods cover about 29 % of the island (`forestAt` in
+    `landcover.ts`: on the hills and the mountain's lower flanks, never on farmland, beaches,
+    cliffs, above the ~1,000 m treeline, near an airport or in an approach path), painted on the
+    terrain as a dark canopy seen from any height, and grown as 3D trees around the camera
+    (`trees.ts`: a seeded jittered grid, about 140 trees per hectare in a closed wood, a few lone
+    trees on open grass, none in the river). Two low-poly shapes (`treeModels.ts`: a spruce-like
+    conifer that takes over with altitude, a broadleaf tree in the lowland), each in a detailed
+    and a cheap level; 1 km cells drawn as thin instances (one draw call per cell and shape), the
+    detailed shapes near the camera, the cheap ones further out, trees growing out of the ground
+    at the edge of range instead of popping. Low: canopy only; High: 2.5 km; Ultra: 4.5 km.
+  - [ ] **A6b.** Roads and towns of autogen houses along them.
+  - [ ] **A6c.** Lit windows at night (with A7).
 - [ ] **A7. Day and night.**
   - Time of day and a sun/moon cycle, runway and aircraft lights (nav, beacon, strobe, landing,
     taxi), lit cockpit at night.

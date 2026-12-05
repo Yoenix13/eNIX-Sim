@@ -136,7 +136,7 @@ Open **Graphics** with the button at the top right or `G`. Your choice is rememb
 
 | World | |
 | --- | --- |
-| **Virtual** (default) | eNIX Sim's own world, drawn with Babylon.js and shipped with the app: no streaming, works offline. eNIX Island: terrain, farmland, a river and the sea, with a real sky, sun shadows and haze. |
+| **Virtual** (default) | eNIX Sim's own world, drawn with Babylon.js and shipped with the app: no streaming, works offline. eNIX Island: terrain, farmland, woods of 3D trees, a river and the sea, with a real sky, sun shadows and haze. |
 | **Real world** | The real Earth streamed by CesiumJS (needs a Cesium ion token and an internet connection). |
 
 Switching world reloads the page. You can also pick it in the address: add `?world=virtual` or
@@ -157,8 +157,9 @@ only when you fly it, so the Virtual world never downloads Cesium.
 | **Ultra** | Full screen resolution (Retina / 4K), the most detail, crisp shadows. Needs a strong GPU. |
 
 In the Virtual world: Low has no shadows and no multisampling and draws the terrain one level
-coarser; High adds soft sun shadows and 4× MSAA; Ultra adds full Retina resolution, sharper
-shadows and fine terrain detail further away. The **FPS** readout in the top bar
+coarser, and shows the woods only as a canopy colour on the ground; High adds soft sun shadows,
+4× MSAA and 3D trees up to 2.5 km away; Ultra adds full Retina resolution, sharper shadows, fine
+terrain detail further away and 3D trees up to 4.5 km. The **FPS** readout in the top bar
 shows the frame rate (amber under 50, red under 30).
 
 The aircraft rolls on the surface you see, and flying into a building's roof counts as hitting the ground.
