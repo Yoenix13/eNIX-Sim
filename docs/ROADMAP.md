@@ -52,7 +52,7 @@ here first, then do the first one.
   - Chase, cockpit and tower cameras.
   - Fixed-step physics unchanged.
   - Show an fps counter in the Brand bar.
-- [x] **A3. Virtual island "eNIX Island".** (#PRNUM) Done: 2049² heightmap (29 m) generated at
+- [x] **A3. Virtual island "eNIX Island".** (#9) Done: 2049² heightmap (29 m) generated at
   build time and shipped gzipped (2 MB), 16 × 16 terrain chunks with five levels of detail and
   skirts, a splat shader (grass, rock, sand, procedural farm plots), the sea with depth colour,
   foam, waves and sky reflections, a river in its valley, height-thinning haze, and physics ground
