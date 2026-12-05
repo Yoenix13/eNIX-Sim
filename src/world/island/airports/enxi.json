@@ -1,0 +1,293 @@
+{
+  "icao": "ENXI",
+  "name": "eNIX International",
+  "elevationFt": 656,
+  "magneticVariationDeg": -1.5,
+  "grid": {
+    "originE": 0,
+    "originN": 1500,
+    "headingDeg": 88.5
+  },
+  "runways": [
+    {
+      "ends": ["09", "27"],
+      "thresholds": [
+        [-1500, 0],
+        [1500, 0]
+      ],
+      "widthM": 45,
+      "shoulderM": 7.5,
+      "approach": "precision"
+    },
+    {
+      "ends": ["14", "32"],
+      "thresholds": [
+        [43, 1878.9],
+        [1200, 500]
+      ],
+      "widthM": 30,
+      "shoulderM": 0,
+      "approach": "non-precision"
+    }
+  ],
+  "taxiways": [
+    {
+      "name": "A",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"]
+    },
+    {
+      "name": "A1",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A1", "H1", "R1"]
+    },
+    {
+      "name": "A2",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A2", "H2", "R2"]
+    },
+    {
+      "name": "A4",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A4", "H4", "R4"]
+    },
+    {
+      "name": "A6",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A6", "H6", "R6"]
+    },
+    {
+      "name": "A8",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A8", "H8", "R8"]
+    },
+    {
+      "name": "B",
+      "widthM": 18,
+      "turnRadiusM": 30,
+      "path": ["A7", "B1", "R32"]
+    },
+    {
+      "name": "W",
+      "widthM": 18,
+      "turnRadiusM": 25,
+      "path": ["A3", "LW"]
+    },
+    {
+      "name": "E",
+      "widthM": 18,
+      "turnRadiusM": 25,
+      "path": ["A5", "LE"]
+    },
+    {
+      "name": "apron lane",
+      "widthM": 0,
+      "turnRadiusM": 20,
+      "path": ["L0", "LS1", "LS2", "LS3", "LS4", "LS5", "LS6", "LW", "LS7", "LS8", "LS9", "LS10", "LS11", "LE", "L9"]
+    },
+    {
+      "name": "stand 1",
+      "widthM": 0,
+      "turnRadiusM": 10,
+      "path": ["LS1", "S1"]
+    },
+    {
+      "name": "stand 2",
+      "widthM": 0,
+      "turnRadiusM": 10,
+      "path": ["LS2", "S2"]
+    },
+    {
+      "name": "stand 3",
+      "widthM": 0,
+      "turnRadiusM": 10,
+      "path": ["LS3", "S3"]
+    },
+    {
+      "name": "stand 4",
+      "widthM": 0,
+      "turnRadiusM": 10,
+      "path": ["LS4", "S4"]
+    },
+    {
+      "name": "stand 5",
+      "widthM": 0,
+      "turnRadiusM": 10,
+      "path": ["LS5", "S5"]
+    },
+    {
+      "name": "stand 6",
+      "widthM": 0,
+      "turnRadiusM": 10,
+      "path": ["LS6", "S6"]
+    },
+    {
+      "name": "stand 7",
+      "widthM": 0,
+      "turnRadiusM": 20,
+      "path": ["LS7", "S7"]
+    },
+    {
+      "name": "stand 8",
+      "widthM": 0,
+      "turnRadiusM": 20,
+      "path": ["LS8", "S8"]
+    },
+    {
+      "name": "stand 9",
+      "widthM": 0,
+      "turnRadiusM": 20,
+      "path": ["LS9", "S9"]
+    },
+    {
+      "name": "stand 10",
+      "widthM": 0,
+      "turnRadiusM": 20,
+      "path": ["LS10", "S10"]
+    },
+    {
+      "name": "stand 11",
+      "widthM": 0,
+      "turnRadiusM": 20,
+      "path": ["LS11", "S11"]
+    }
+  ],
+  "nodes": {
+    "R1": { "x": -1470, "y": 0, "runway": "09/27" },
+    "H1": { "x": -1470, "y": 90, "hold": "09/27" },
+    "R2": { "x": -750, "y": 0, "runway": "09/27" },
+    "H2": { "x": -750, "y": 90, "hold": "09/27" },
+    "R4": { "x": 0, "y": 0, "runway": "09/27" },
+    "H4": { "x": 0, "y": 90, "hold": "09/27" },
+    "R6": { "x": 750, "y": 0, "runway": "09/27" },
+    "H6": { "x": 750, "y": 90, "hold": "09/27" },
+    "R8": { "x": 1470, "y": 0, "runway": "09/27" },
+    "H8": { "x": 1470, "y": 90, "hold": "09/27" },
+    "A1": { "x": -1470, "y": 180 },
+    "A2": { "x": -750, "y": 180 },
+    "A3": { "x": -130, "y": 180 },
+    "A4": { "x": 0, "y": 180 },
+    "A5": { "x": 375, "y": 180 },
+    "A6": { "x": 750, "y": 180 },
+    "A7": { "x": 1200, "y": 180 },
+    "A8": { "x": 1470, "y": 180 },
+    "B1": { "x": 1200, "y": 400, "hold": "14/32" },
+    "R32": { "x": 1183.9, "y": 519.2, "runway": "14/32" },
+    "L0": { "x": -310, "y": 300 },
+    "LW": { "x": -130, "y": 300 },
+    "LE": { "x": 375, "y": 300 },
+    "L9": { "x": 410, "y": 300 },
+    "LS1": { "x": -295, "y": 300 },
+    "S1": { "x": -295, "y": 360 },
+    "LS2": { "x": -270, "y": 300 },
+    "S2": { "x": -270, "y": 360 },
+    "LS3": { "x": -245, "y": 300 },
+    "S3": { "x": -245, "y": 360 },
+    "LS4": { "x": -220, "y": 300 },
+    "S4": { "x": -220, "y": 360 },
+    "LS5": { "x": -195, "y": 300 },
+    "S5": { "x": -195, "y": 360 },
+    "LS6": { "x": -170, "y": 300 },
+    "S6": { "x": -170, "y": 360 },
+    "LS7": { "x": 0, "y": 300 },
+    "S7": { "x": 0, "y": 395 },
+    "LS8": { "x": 75, "y": 300 },
+    "S8": { "x": 75, "y": 395 },
+    "LS9": { "x": 150, "y": 300 },
+    "S9": { "x": 150, "y": 395 },
+    "LS10": { "x": 225, "y": 300 },
+    "S10": { "x": 225, "y": 395 },
+    "LS11": { "x": 300, "y": 300 },
+    "S11": { "x": 300, "y": 395 }
+  },
+  "aprons": [
+    {
+      "name": "Main apron",
+      "polygon": [
+        [-325, 250],
+        [430, 250],
+        [430, 430],
+        [-325, 430]
+      ]
+    }
+  ],
+  "stands": [
+    {
+      "name": "1",
+      "node": "S1",
+      "size": "small",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "2",
+      "node": "S2",
+      "size": "small",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "3",
+      "node": "S3",
+      "size": "small",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "4",
+      "node": "S4",
+      "size": "small",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "5",
+      "node": "S5",
+      "size": "small",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "6",
+      "node": "S6",
+      "size": "small",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "7",
+      "node": "S7",
+      "size": "large",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "8",
+      "node": "S8",
+      "size": "large",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "9",
+      "node": "S9",
+      "size": "large",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "10",
+      "node": "S10",
+      "size": "large",
+      "headingDeg": 358.5
+    },
+    {
+      "name": "11",
+      "node": "S11",
+      "size": "large",
+      "headingDeg": 358.5
+    }
+  ],
+  "tower": {
+    "x": 480,
+    "y": 470,
+    "heightM": 32
+  }
+}

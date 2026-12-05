@@ -4,7 +4,8 @@ A realistic flight simulator that runs in the browser, by **YOENIX Labs**.
 Two worlds behind one `WorldRenderer` interface: **Virtual** (default; our own offline world drawn
 with Babylon.js: eNIX Island, a 60 km generated island with a mountain, hills, a river and the sea) and **Real world** (the real Earth:
 CesiumJS, Cesium World Terrain + satellite imagery). The first aircraft is a Cessna 172 starting on
-runway 35R at Casablanca Mohammed V (GMMN).
+runway 27 at eNIX International (ENXI) in the Virtual world, or 35R at Casablanca Mohammed V (GMMN)
+in the Real world.
 Sister project: **SkyBrief** (live air traffic and weather). eNIX Sim shares its look and,
 in phase 7, its data.
 
@@ -63,7 +64,8 @@ src/
                          orbit, zoom); renderer-free, shared by both worlds
   world/                 WorldRenderer.ts (the interface), createWorldRenderer.ts (lazy import per world),
                          worldSelection.ts (?world=, reload URL), graphicsSettings.ts (world, scenery,
-                         presets, saved choice), airports.ts, terrain.ts (ground-height smoothing)
+                         presets, saved choice), airports.ts, terrain.ts (ground-height smoothing),
+                         startPosition.ts (airport per world, ?spawn= runway or stand)
     real/                Cesium only: RealWorldRenderer, createViewer, cesiumBase, Scenery.ts (World
                          Terrain + OSM Buildings with autogen.ts facades, or Google Photorealistic 3D
                          Tiles; ground height for physics), runwayOverlay, terrainSampling,
@@ -71,11 +73,15 @@ src/
     island/              eNIX Island, renderer-free: generateIsland.ts (seeded generator, noise, file
                          format; no imports so Node runs it), IslandTerrain (heightAt on the drawn
                          triangles, normals), landcover.ts (grass/rock/sand/farm weights),
-                         terrainMesh.ts (chunks, LOD, skirts), loadIsland.ts (fetch + gunzip)
+                         terrainMesh.ts (chunks, LOD, skirts), loadIsland.ts (fetch + gunzip),
+                         airports/enxi.json (ENXI layout), airportLayout.ts (file format, grid →
+                         map → degrees, Airport, stands), enxi.ts, airportGeometry.ts (pavement and
+                         ICAO markings as triangles by layer), paintFont.ts (painted numerals)
     virtual/             Babylon.js only: VirtualWorldRenderer (island, runways, sun shadows,
                          HDR pipeline with ACES + MSAA/FXAA), VirtualSky (scattering sky, sky IBL, sun,
                          haze), VirtualTerrain (chunks + splat shader), VirtualWater (sea + river),
-                         terrainTextures (canvas-painted textures), VirtualAircraft, VirtualCamera;
+                         terrainTextures (canvas-painted textures), VirtualAirport (one mesh per
+                         surface layer), VirtualAircraft, VirtualCamera;
                          renderer-free: localFrame.ts (lat/lon →
                          flat scene), sun.ts (sun direction and colour)
   ui/                    React components (HUD, help, brand, camera bar, notices)
@@ -115,6 +121,12 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
   skirts hide the cracks, rebuilt within a 3 ms budget per frame. Never use `.clone()` on a
   DynamicTexture (the clone is never drawn and the material never becomes ready). Keep big ground
   planes subdivided: kilometer-wide triangles break depth interpolation.
+- Virtual-world airports are JSON files on an "airport grid" (x along `grid.headingDeg`, y to its
+  LEFT, meters, placed on the island map); `airportGeometry.ts` turns one into triangles per layer
+  (shoulder, taxiway, apron, runway, rubber, white, yellow) that `VirtualAirport` draws with
+  growing polygon offsets (centimeter lifts alone z-fight kilometers away). Runway designations
+  must match the magnetic heading (true + 1.5° at ENXI; tested). The Virtual world starts at ENXI
+  (runway 27 by default), the Real world at GMMN 35R; `?spawn=` picks a runway or `standN`.
 - Virtual world look: HDR rendering, tone mapped ONCE by the `DefaultRenderingPipeline` (ACES). The
   SkyMaterial runs with `rawHdrOutput` (no tone map of its own) and `luminance` 0.1 as a plain gain;
   the same sky is rendered once into a reflection probe that is `scene.environmentTexture` (image
@@ -171,7 +183,8 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
 
 **The live plan is `docs/ROADMAP.md`** (virtual offline world on Babylon.js, desktop app with
 Tauri, cockpit, systems, checklists, navigation, ATC, AI crew). Agents take the first unchecked
-item there, one per run. Done so far: A1 (world abstraction), A2 (Babylon.js renderer), A3 (eNIX Island). The original 8 phases below are kept for history.
+item there, one per run. Done so far: A1 (world abstraction), A2 (Babylon.js renderer), A3 (eNIX Island),
+A4a (ENXI layout, pavement and markings). The original 8 phases below are kept for history.
 
 ## Original roadmap (8 phases)
 
