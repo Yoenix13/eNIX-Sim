@@ -1,7 +1,8 @@
+import { Autopilot, type AutopilotCommand } from '../autopilot/Autopilot';
 import { nextCameraMode, type CameraMode } from '../camera/cameraModes';
 import { AIRCRAFT_MODEL_URL, HUD_UPDATES_PER_SECOND, PHYSICS_STEP } from '../config';
 import { InputManager } from '../input/InputManager';
-import type { SimAction } from '../input/types';
+import type { AutopilotAction, SimAction } from '../input/types';
 import { createFlightModel, requestedFlightModel } from '../physics/createFlightModel';
 import { browserLocation } from '../physics/jsbsim/module';
 import { SimpleFlightModel } from '../physics/SimpleFlightModel';
@@ -15,6 +16,24 @@ import { FpsMeter } from './fpsMeter';
 import type { TelemetryStore } from './telemetry';
 
 const DEG = Math.PI / 180;
+const FT = 0.3048;
+
+/** What each autopilot key does on the panel. */
+const AUTOPILOT_KEYS: Record<AutopilotAction, AutopilotCommand> = {
+  apToggle: 'toggle',
+  apHdg: 'hdg',
+  apAlt: 'alt',
+  apVs: 'vs',
+  apUp: 'up',
+  apDown: 'down',
+  apArm: 'arm',
+  apBugLeft: { headingBugBy: -DEG },
+  apBugRight: { headingBugBy: DEG },
+  apBugLeft10: { headingBugBy: -10 * DEG },
+  apBugRight10: { headingBugBy: 10 * DEG },
+  apAltSelectUp: { selectedAltitudeBy: 100 * FT },
+  apAltSelectDown: { selectedAltitudeBy: -100 * FT },
+};
 
 /**
  * The game loop. Owns the pieces and runs them in order, once per rendered frame:
@@ -32,9 +51,13 @@ export class Simulator {
   private aircraftLoaded = false;
 
   private initial: InitialConditions | null = null;
+  /** Ground height at the start point (the threshold, for an airborne start). */
+  private startGroundHeight = 0;
   private environment: Environment = { groundHeight: 0, geoidOffset: 0, windNorth: 0, windEast: 0, windDown: 0 };
 
   private paused = false;
+  /** KAP 140-style autopilot: flies the yoke and the trim when engaged. */
+  private readonly autopilot = new Autopilot();
   /** Where the aircraft has been, for the map and for export. */
   readonly track = new FlightTrack();
   /** When the recorded flight began (wall clock), for the times in an exported track. */
@@ -84,7 +107,8 @@ export class Simulator {
       ),
       this.loadScenery().then(() =>
         this.world.groundHeightsAt([
-          { latitude: this.spawn.latitude, longitude: this.spawn.longitude },
+          // An airborne start knows the elevation of the runway threshold, not of the ground below.
+          this.spawn.groundPoint ?? { latitude: this.spawn.latitude, longitude: this.spawn.longitude },
           { latitude: this.airport.tower.latitude * DEG, longitude: this.airport.tower.longitude * DEG },
         ]),
       ),
@@ -95,22 +119,26 @@ export class Simulator {
     // Terrain heights are above the ellipsoid; the runway's published elevation is above sea level.
     // The difference is the local geoid offset, used to show altitude above sea level.
     const geoidOffset = groundHeight - this.spawn.elevationMsl;
+    const air = this.spawn.air;
+    this.startGroundHeight = groundHeight;
     this.environment = { ...this.environment, groundHeight, geoidOffset };
-    this.sampleGroundDetail(this.spawn);
+    this.sampleGroundDetail(this.spawn.groundPoint ?? this.spawn);
     this.camera.setTowerGroundHeight(towerGround);
 
     this.initial = {
       latitude: this.spawn.latitude,
       longitude: this.spawn.longitude,
-      height: groundHeight,
+      height: air ? air.altitudeMsl + geoidOffset : groundHeight,
       heading: this.spawn.heading,
-      airspeed: 0,
-      onGround: true,
+      airspeed: air?.airspeed ?? 0,
+      onGround: !air,
       geoidOffset,
       groundSlope: this.environment.groundSlope,
       surface: this.environment.surface,
     };
     this.flightModel.reset(this.initial);
+    this.autopilot.reset(this.spawn.heading);
+    this.setStartPower();
 
     await this.world.loadAircraft(AIRCRAFT_MODEL_URL);
     if (this.disposed) return;
@@ -172,6 +200,12 @@ export class Simulator {
     this.publish(true);
   }
 
+  /** A button or knob on the autopilot panel. */
+  autopilotCommand(cmd: AutopilotCommand): void {
+    this.autopilot.command(cmd, this.flightModel.getState());
+    this.publish(true);
+  }
+
   setCamera(mode: CameraMode): void {
     this.camera.setMode(mode);
     this.world.setAircraftVisible(mode !== 'cockpit');
@@ -196,7 +230,10 @@ export class Simulator {
       this.sampleGroundDetail(this.flightModel.getState());
       while (this.accumulator >= PHYSICS_STEP) {
         this.updateGroundHeight(sampled);
-        this.flightModel.step(PHYSICS_STEP, this.input.controls, this.environment);
+        const controls = this.autopilot.step(PHYSICS_STEP, this.flightModel.getState(), this.input.controls, this.input.trimming);
+        // The autopilot's trim servo turns the same trim wheel the pilot uses.
+        this.input.controls.pitchTrim = controls.pitchTrim;
+        this.flightModel.step(PHYSICS_STEP, controls, this.environment);
         this.accumulator -= PHYSICS_STEP;
         this.flightTime += PHYSICS_STEP;
       }
@@ -252,8 +289,11 @@ export class Simulator {
       case 'toggleMiniMap':
         this.miniMapOpen = !this.miniMapOpen;
         break;
-      default:
+      default: {
+        const cmd = AUTOPILOT_KEYS[action as AutopilotAction];
+        if (cmd) this.autopilot.command(cmd, this.flightModel.getState());
         break; // flaps are handled by the input manager itself
+      }
     }
     this.publish(true);
   }
@@ -263,12 +303,19 @@ export class Simulator {
     this.flightModel.reset(this.initial);
     this.input.resetControls();
     this.input.parkingBrake = this.spawn.parked === true;
-    this.environment.groundHeight = this.initial.height;
+    this.setStartPower();
+    this.environment.groundHeight = this.startGroundHeight;
     this.environment.groundSlope = this.initial.groundSlope;
     this.environment.surface = this.initial.surface;
     this.paused = false;
+    this.autopilot.reset(this.spawn.heading);
     this.clearTrack();
     this.camera.setMode(this.camera.mode);
+  }
+
+  /** An airborne start flies on with its power set; on the ground the throttle starts at idle. */
+  private setStartPower(): void {
+    if (this.spawn.air) this.input.controls.throttle = this.spawn.air.throttle;
   }
 
   private publish(force = false): void {
@@ -287,6 +334,7 @@ export class Simulator {
       mapOpen: this.mapOpen,
       miniMapOpen: this.miniMapOpen,
       trackVersion: this.track.version,
+      autopilot: { ...this.autopilot.state },
     });
   }
 

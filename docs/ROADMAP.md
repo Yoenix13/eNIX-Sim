@@ -151,7 +151,10 @@ here first, then do the first one.
   (`npm run map:build`), airports and runways, the river, the aircraft and its flight track
   coloured by altitude, takeoff and landing marks with the touchdown rate; the track exports as
   GPX, KML or CSV. Later: track replay, VFR and IFR charts, approach plates for ENXI.
-- [ ] **D4.** An autopilot (KAP140-style): wing leveler, heading, NAV/APR and altitude hold.
+- [x] **D4.** An autopilot (KAP140-style): ROL (wings level), HDG with the heading bug, VS with
+  UP/DN, ALT hold, altitude preselect with ARM and capture, auto-trim, disconnect on yoke or trim
+  (flashing AP). Tested flying the real c172p. Also airborne starts (Final and Overhead) to try it.
+  Later: NAV/APR (with D1's VOR and ILS).
 
 ### E. Ground operations
 - [ ] **E1.** Taxi: realistic ground handling checks, taxi guidance lines (optional

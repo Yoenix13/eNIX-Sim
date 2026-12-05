@@ -9,6 +9,7 @@ import { CameraBar } from './ui/CameraBar';
 import { GraphicsPanel } from './ui/GraphicsPanel';
 import { StartPanel } from './ui/StartPanel';
 import { HelpPanel } from './ui/HelpPanel';
+import { AutopilotPanel } from './ui/AutopilotPanel';
 import { MapPanel } from './ui/MapPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
@@ -87,6 +88,8 @@ export function App() {
     <div className="app">
       <div ref={containerRef} className="world" />
       <Brand t={t} startOpen={startOpen} onToggleStart={() => setStartOpen(!startOpen)} />
+      {/* Before the camera bar and Graphics panel, which open over it. */}
+      {sim && t.status === 'running' && t.autopilot && <AutopilotPanel ap={t.autopilot} onCommand={(cmd) => sim.autopilotCommand(cmd)} />}
       {startOpen && <StartPanel airports={START_AIRPORTS[graphics.world]} current={start} onPick={pickStart} onClose={() => setStartOpen(false)} />}
       {t.status === 'running' && (
         <CameraBar mode={t.camera} towerLabel={towerLabel} onSelect={selectCamera} graphicsOpen={t.graphicsOpen} onToggleGraphics={() => sim?.setGraphicsOpen(!t.graphicsOpen)} />

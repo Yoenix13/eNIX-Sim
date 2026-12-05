@@ -53,6 +53,27 @@ describe('other airports', () => {
   });
 });
 
+describe('airborne starts', () => {
+  it('starts on final 3 NM out at 1,000 ft, or overhead at 3,000 ft, lined up with the runway', () => {
+    const final = startPosition('virtual', '?spawn=final27').spawn;
+    expect(final.label).toBe('ENXI FINAL 27');
+    expect(toDeg(final.heading)).toBeCloseTo(268.5, 0);
+    expect(final.air?.altitudeMsl).toBeCloseTo((656 + 1_000) * 0.3048, 3);
+    expect(final.air?.airspeed).toBeCloseTo(80 * 0.514444, 3);
+    expect(final.elevationMsl).toBeCloseTo(656 * 0.3048, 6); // the threshold's, sampled there
+    const threshold = final.groundPoint!;
+    // 3 NM east of the threshold of 27 (the aircraft flies west towards it).
+    const east = (final.longitude - threshold.longitude) * 6_371_000 * Math.cos(threshold.latitude);
+    const north = (final.latitude - threshold.latitude) * 6_371_000;
+    expect(Math.abs(Math.hypot(east, north) - 3 * 1852)).toBeLessThan(20);
+    expect(east).toBeGreaterThan(5_500);
+    const overhead = startPosition('virtual', '?airport=ENXH&spawn=overhead').spawn;
+    expect(overhead.label).toBe('ENXH OVERHEAD');
+    expect(overhead.air?.altitudeMsl).toBeCloseTo(overhead.elevationMsl + 3_000 * 0.3048, 3);
+    expect(startPosition('virtual', '?spawn=final35R').spawn.label).toBe('ENXI RWY 27');
+  });
+});
+
 describe('spawnFromParam', () => {
   it('reads runway and stand names loosely', () => {
     expect(spawnFromParam(ENXI, 'RWY 32')?.label).toBe('ENXI RWY 32');

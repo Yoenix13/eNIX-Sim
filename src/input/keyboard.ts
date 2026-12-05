@@ -30,7 +30,23 @@ const ACTION_KEYS: Record<string, SimAction> = {
   '.': 'toggleParkingBrake',
   m: 'toggleMap',
   n: 'toggleMiniMap',
+  // Autopilot: Z on/off, X heading mode, A altitude hold, U / J up / down (VS or ALT),
+  // [ ] heading bug (with Shift, { } in 10° steps), O / L the selected altitude.
+  z: 'apToggle',
+  x: 'apHdg',
+  a: 'apAlt',
+  u: 'apUp',
+  j: 'apDown',
+  '[': 'apBugLeft',
+  ']': 'apBugRight',
+  '{': 'apBugLeft10',
+  '}': 'apBugRight10',
+  o: 'apAltSelectUp',
+  l: 'apAltSelectDown',
 };
+
+/** Knobs and UP/DN keep going while their key is held (the key's own repeat). */
+const REPEATING: ReadonlySet<SimAction> = new Set<SimAction>(['apUp', 'apDown', 'apBugLeft', 'apBugRight', 'apBugLeft10', 'apBugRight10', 'apAltSelectUp', 'apAltSelectDown']);
 
 /** Normalises a key event to the name used in the tables above. */
 export function keyName(e: Pick<KeyboardEvent, 'key' | 'code'>): string {
@@ -83,7 +99,7 @@ export class KeyboardInput {
     const action = actionFor(name);
     if (isFlightKey || action) e.preventDefault(); // stop arrows and Page Up/Down scrolling the page
     this.held.add(name);
-    if (action && !e.repeat) this.onAction(action);
+    if (action && (!e.repeat || REPEATING.has(action))) this.onAction(action);
   };
 
   private readonly handleUp = (e: KeyboardEvent): void => {

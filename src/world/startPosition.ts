@@ -4,7 +4,7 @@
  * (GMMN). `?spawn=` picks a runway (`27`, `rwy09`) or a parking stand (`stand3`) at that airport.
  * Pure, so it can be tested.
  */
-import { GMMN, lineUpPosition, type Airport, type SpawnPoint } from './airports';
+import { finalPosition, GMMN, lineUpPosition, overheadPosition, type Airport, type SpawnPoint } from './airports';
 import type { WorldKind } from './graphicsSettings';
 import { standPosition } from './island/airportLayout';
 import { ISLAND_AIRPORT_LIST } from './island/islandAirports';
@@ -34,6 +34,9 @@ export function spawnFromParam(airport: Airport, value: string): SpawnPoint | nu
   const text = value.trim().toUpperCase().replace(/[\s_-]+/g, '');
   const stand = /^(?:STAND|GATE|S)(\w+)$/.exec(text);
   if (stand && airport.stands?.[stand[1]]) return standPosition(airport, stand[1]);
+  const final = /^FINAL(\w+)$/.exec(text);
+  if (final && airport.runways[final[1]]) return finalPosition(airport, final[1]);
+  if (text === 'OVERHEAD' || text === 'AIR') return overheadPosition(airport, DEFAULT_RUNWAY[airport.icao] ?? Object.keys(airport.runways)[0]);
   const runway = text.replace(/^RWY/, '');
   if (airport.runways[runway]) return lineUpPosition(airport, runway);
   return null;
