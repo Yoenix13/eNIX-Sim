@@ -207,15 +207,8 @@
     "S11": { "x": 300, "y": 395 }
   },
   "aprons": [
-    {
-      "name": "Main apron",
-      "polygon": [
-        [-325, 250],
-        [430, 250],
-        [430, 430],
-        [-325, 430]
-      ]
-    }
+    { "name": "Main apron", "polygon": [[-325, 250], [430, 250], [430, 446], [-325, 446]] },
+    { "name": "Car park", "polygon": [[70, 530], [250, 530], [250, 600], [70, 600]], "landside": true }
   ],
   "stands": [
     {
@@ -291,9 +284,17 @@
     { "node": "A7", "from": "A6", "panels": [["location", "A"], ["direction", "← B 32"]] }
   ],
   "windsocks": [[-1150, -115], [1150, -115], [1010, 602]],
+  "buildings": [
+    { "kind": "terminal", "x": 150, "y": 445, "width": 360, "depth": 72, "height": 16 },
+    { "kind": "hangar", "x": -297.5, "y": 447, "width": 45, "depth": 40, "height": 13 },
+    { "kind": "hangar", "x": -247.5, "y": 447, "width": 45, "depth": 40, "height": 13 },
+    { "kind": "hangar", "x": -197.5, "y": 447, "width": 45, "depth": 40, "height": 13 },
+    { "kind": "fuel", "x": 414, "y": 262, "width": 16, "depth": 9, "height": 5.5 },
+    { "kind": "tanks", "x": 468, "y": 262, "width": 16, "depth": 10, "height": 5 }
+  ],
   "tower": {
-    "x": 480,
-    "y": 470,
-    "heightM": 32
+    "x": 500,
+    "y": 340,
+    "heightM": 30
   }
 }

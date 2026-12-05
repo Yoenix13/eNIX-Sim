@@ -27,6 +27,7 @@ const ACTION_KEYS: Record<string, SimAction> = {
   g: 'toggleGraphics',
   f: 'flapsUp',
   v: 'flapsDown',
+  '.': 'toggleParkingBrake',
 };
 
 /** Normalises a key event to the name used in the tables above. */

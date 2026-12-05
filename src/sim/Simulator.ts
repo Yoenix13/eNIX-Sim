@@ -54,6 +54,8 @@ export class Simulator {
   ) {
     this.input = new InputManager(window, (a) => this.handleAction(a));
     this.attachMouse();
+    // Parked at a stand: start with the parking brake set, or idle thrust creeps the aircraft away.
+    this.input.parkingBrake = this.spawn.parked === true;
   }
 
   private get camera() {
@@ -214,6 +216,7 @@ export class Simulator {
     if (!this.initial) return;
     this.flightModel.reset(this.initial);
     this.input.resetControls();
+    this.input.parkingBrake = this.spawn.parked === true;
     this.environment.groundHeight = this.initial.height;
     this.paused = false;
     this.camera.setMode(this.camera.mode);
@@ -231,6 +234,7 @@ export class Simulator {
       graphicsOpen: this.graphicsOpen,
       gamepadName: this.input.gamepadName,
       fps: this.fpsMeter.fps,
+      parkingBrake: this.input.parkingBrake,
     });
   }
 

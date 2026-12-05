@@ -21,6 +21,8 @@ export type GridPoint = [number, number];
  */
 export type SignKind = 'mandatory' | 'location' | 'direction';
 
+export type BuildingKind = 'terminal' | 'hangar' | 'fuel' | 'tanks';
+
 export interface AirportFile {
   icao: string;
   name: string;
@@ -52,7 +54,8 @@ export interface AirportFile {
    * `hold` marks a runway holding position (painted across the taxiway) for that runway.
    */
   nodes: Record<string, { x: number; y: number; runway?: string; hold?: string }>;
-  aprons: { name: string; polygon: GridPoint[] }[];
+  /** Paved areas: aprons (concrete, edge-lit) and, with `landside`, car parks (asphalt, unlit). */
+  aprons: { name: string; polygon: GridPoint[]; landside?: boolean }[];
   /** Parking stands: `node` is where the main wheels stop, `headingDeg` (true) the way the nose points. */
   stands: { name: string; node: string; size: 'small' | 'large'; headingDeg: number }[];
   /**
@@ -62,7 +65,13 @@ export interface AirportFile {
   signs: { node: string; from: string; panels: [SignKind, string][] }[];
   /** Wind cones, grid points. */
   windsocks: GridPoint[];
-  /** The control tower: the camera stands at the cab, `heightM` over the ground. */
+  /**
+   * Buildings, each on the airport grid with its front (doors, glass, gates) facing grid -y,
+   * towards the runway: `x`, `y` are the middle of the front, `width` along x, `depth` back from
+   * the front, `height` to the top of the walls or the roof's highest point.
+   */
+  buildings: { kind: BuildingKind; x: number; y: number; width: number; depth: number; height: number }[];
+  /** The control tower: the tower view's eye is in the cab, `heightM` over the ground. */
   tower: { x: number; y: number; heightM: number };
 }
 
@@ -146,5 +155,6 @@ export function standPosition(airport: Airport, name: string): SpawnPoint {
     heading: stand.headingDeg * DEG,
     elevationMsl: airport.elevationFt * 0.3048,
     label: `${airport.icao} STAND ${name}`,
+    parked: true,
   };
 }

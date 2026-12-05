@@ -21,6 +21,8 @@ const TRIM_RATE = 0.25;
 export class InputManager {
   readonly controls: ControlInputs = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, pitchTrim: 0 };
   gamepadName: string | null = null;
+  /** Parking brake: holds the wheels braked until released (the "." key). */
+  parkingBrake = false;
 
   private readonly keyboard: KeyboardInput;
   private readonly gamepad = new GamepadMapper();
@@ -46,7 +48,7 @@ export class InputManager {
     c.roll = this.keyRoll;
     c.yaw = this.keyYaw;
     c.throttle += kb.axis(HELD_KEYS.throttleDown, HELD_KEYS.throttleUp) * KEYBOARD_THROTTLE_RATE * dt;
-    c.brakes = kb.isHeld(HELD_KEYS.brakes) ? 1 : 0;
+    c.brakes = kb.isHeld(HELD_KEYS.brakes) || this.parkingBrake ? 1 : 0;
     let trim = kb.axis(HELD_KEYS.trimNoseDown, HELD_KEYS.trimNoseUp);
 
     const pad = firstGamepad();
@@ -79,6 +81,7 @@ export class InputManager {
   private handleAction(action: SimAction): void {
     if (action === 'flapsUp') this.controls.flapsNotch = Math.max(0, this.controls.flapsNotch - 1);
     else if (action === 'flapsDown') this.controls.flapsNotch = Math.min(MAX_FLAPS_NOTCH, this.controls.flapsNotch + 1);
+    else if (action === 'toggleParkingBrake') this.parkingBrake = !this.parkingBrake;
     this.onAction(action);
   }
 }

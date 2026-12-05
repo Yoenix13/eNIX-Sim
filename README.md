@@ -92,6 +92,7 @@ stay on screen.
 | `Q` / `E` | Rudder (also steers the nose wheel on the ground) |
 | `+` / `−` or `Page Up` / `Page Down` | Throttle |
 | `B` (hold) | Brakes |
+| `.` | Parking brake (set or release; set when you start at a stand) |
 | `F` / `V` | Flaps up / down (0°, 10°, 20°, 30°) |
 | `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |

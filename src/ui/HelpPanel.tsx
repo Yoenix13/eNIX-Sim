@@ -5,6 +5,7 @@ const CONTROLS: [string[], string][] = [
   [['+', '−'], 'Throttle (or PgUp / PgDn)'],
   [['B'], 'Brakes (hold)'],
   [['F', 'V'], 'Flaps up / down'],
+  [['.'], 'Parking brake (toggle)'],
   [['Home', 'End'], 'Trim nose down / up (hold)'],
   [['C'], 'Camera: chase · cockpit · tower'],
   [['G'], 'Graphics: scenery and quality'],

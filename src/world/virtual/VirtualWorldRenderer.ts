@@ -93,7 +93,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
     this.water = new VirtualWater(scene, island.terrain, island.river);
     // Every airport of the island, from its layout file (the start airport is one of them).
     for (const file of ISLAND_AIRPORTS) {
-      const airport = new VirtualAirport(scene, file, island.terrain);
+      const airport = new VirtualAirport(scene, file, island.terrain, this.sky.toSun);
       this.airports.push(airport);
       this.shadowReceivers.push(...airport.meshes);
     }
