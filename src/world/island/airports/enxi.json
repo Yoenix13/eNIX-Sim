@@ -285,6 +285,12 @@
       "headingDeg": 358.5
     }
   ],
+  "signs": [
+    { "node": "A3", "from": "LW", "panels": [["location", "W"], ["direction", "← 27"], ["direction", "09 →"]] },
+    { "node": "A5", "from": "LE", "panels": [["location", "E"], ["direction", "← 27"], ["direction", "09 →"]] },
+    { "node": "A7", "from": "A6", "panels": [["location", "A"], ["direction", "← B 32"]] }
+  ],
+  "windsocks": [[-1150, -115], [1150, -115], [1010, 602]],
   "tower": {
     "x": 480,
     "y": 470,

@@ -14,6 +14,13 @@ import { ISLAND } from './generateIsland';
 
 export type GridPoint = [number, number];
 
+/**
+ * Taxiway sign styles (ICAO): mandatory = white on red (a runway ahead: do not pass without a
+ * clearance), location = yellow on black (where you are), direction = black on yellow (where a
+ * turn leads).
+ */
+export type SignKind = 'mandatory' | 'location' | 'direction';
+
 export interface AirportFile {
   icao: string;
   name: string;
@@ -48,6 +55,13 @@ export interface AirportFile {
   aprons: { name: string; polygon: GridPoint[] }[];
   /** Parking stands: `node` is where the main wheels stop, `headingDeg` (true) the way the nose points. */
   stands: { name: string; node: string; size: 'small' | 'large'; headingDeg: number }[];
+  /**
+   * Signs beyond the ones made automatically at every holding position: placed on the left of a
+   * taxiway, 30 m before `node` for an aircraft coming from node `from`, read left to right.
+   */
+  signs: { node: string; from: string; panels: [SignKind, string][] }[];
+  /** Wind cones, grid points. */
+  windsocks: GridPoint[];
   /** The control tower: the camera stands at the cab, `heightM` over the ground. */
   tower: { x: number; y: number; heightM: number };
 }
