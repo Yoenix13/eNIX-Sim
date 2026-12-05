@@ -82,14 +82,16 @@ src/
                          airportBuildings.ts (terminal, jet bridges, hangars, fuel, tower as
                          solids by material; their flat shadows for a sun direction),
                          airports/enxh.json, enxm.json, islandAirports.ts (every island airport),
-                         groundSurface.ts (paved or grass at a point)
+                         groundSurface.ts (paved or grass at a point), trees.ts (tree
+                         placement per 1 km cell, river mask), treeModels.ts (low-poly tree shapes)
     virtual/             Babylon.js only: VirtualWorldRenderer (island, runways, sun shadows,
                          HDR pipeline with ACES + MSAA/FXAA), VirtualSky (scattering sky, sky IBL, sun,
                          haze), VirtualTerrain (chunks + splat shader), VirtualWater (sea + river),
                          terrainTextures (canvas-painted textures), VirtualAirport (one mesh per
                          surface layer), VirtualAirportLights (GL points shader), VirtualAirportFixtures
                          (sign atlas, PAPI boxes, wind cones), VirtualAirportBuildings (one
-                         mesh per material, canvas textures, shadow decals), VirtualAircraft, VirtualCamera;
+                         mesh per material, canvas textures, shadow decals), VirtualForest (tree
+                         cells as thin instances), VirtualAircraft, VirtualCamera;
                          renderer-free: localFrame.ts (lat/lon →
                          flat scene), sun.ts (sun direction and colour)
   ui/                    React components (HUD, help, brand, start panel, camera bar, notices)
@@ -150,6 +152,13 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
   the flight model in `Environment`. JSBSim rolls on a plane tilted to that slope: our
   `SlopedGround` callback in `native/jsbsim/bridge.cpp` (`setGroundPlane`); grass sets JSBSim's
   `ground/rolling_friction-factor` 4 and `static-friction-factor` 0.7 (`ground.test.ts`).
+- Forests (A6a): `forestAt` (landcover.ts) is the one source of truth: the terrain paints a canopy
+  colour from it (`forest` vertex attribute) and `trees.ts` grows 3D trees with it as their
+  probability, so both always agree. `airportClearance` keeps trees off every airport and its
+  approach funnels (tested). `VirtualForest` draws 1 km cells as thin instances, one mesh per
+  cell, shape and level of detail. Each of those meshes needs its OWN vertex data: meshes made
+  with `Mesh.clone()` or sharing one `Geometry` drew none of their thin instances. A camera jump
+  of over 1 km builds every cell in range at once; otherwise one cell per 4 ms of frame budget.
 - Airport lights are GL points (`VirtualAirportLights`): the vertex shader does the beam, the PAPI
   colour (white above the unit's angle), flashing and haze, and pulls each point towards the
   camera so in-pavement lights beat the asphalt's polygon offset. GLSL comments must not sit on
@@ -218,7 +227,8 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
 Tauri, cockpit, systems, checklists, navigation, ATC, AI crew). Agents take the first unchecked
 item there, one per run. Done so far: A1 (world abstraction), A2 (Babylon.js renderer), A3 (eNIX Island),
 A4 (ENXI: A4a layout, pavement and markings; A4b lights, PAPI, signs, wind cones; A4c buildings),
-A5 (ENXH grass strip, ENXM sloped altiport, sloped and grass ground physics, Start panel). The original 8 phases below are kept for history.
+A5 (ENXH grass strip, ENXM sloped altiport, sloped and grass ground physics, Start panel), A6a (forests
+and 3D trees). The original 8 phases below are kept for history.
 
 ## Original roadmap (8 phases)
 

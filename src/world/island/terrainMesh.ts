@@ -1,6 +1,6 @@
 import { ISLAND } from './generateIsland';
 import type { IslandTerrain } from './IslandTerrain';
-import { splatAt } from './landcover';
+import { forestAt, splatAt } from './landcover';
 
 /**
  * The island's terrain cut into square chunks, each drawn at a level of detail that depends on
@@ -34,6 +34,8 @@ export interface ChunkMeshData {
   normals: Float32Array;
   /** Ground cover weights per vertex (grass, rock, sand, farm), see landcover.ts. */
   splats: Float32Array;
+  /** How wooded the ground is per vertex (0…1, see `forestAt`): the terrain paints a canopy. */
+  forests: Float32Array;
   indices: Uint32Array;
 }
 
@@ -55,6 +57,7 @@ export function buildChunkMesh(terrain: IslandTerrain, cx: number, cy: number, l
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
   const splats = new Float32Array(count * 4);
+  const forests = new Float32Array(count);
 
   // Written out by hand (no small arrays per vertex): a full-detail chunk has 17,000 vertices
   // and is rebuilt while flying.
@@ -77,6 +80,7 @@ export function buildChunkMesh(terrain: IslandTerrain, cx: number, cy: number, l
     normals[p + 1] = inv;
     normals[p + 2] = dhdN * inv;
     const w = splatAt(h, 1 - inv, e, n);
+    forests[v] = forestAt(h, 1 - inv, e, n);
     const q = v * 4;
     splats[q] = w[0];
     splats[q + 1] = w[1];
@@ -128,7 +132,7 @@ export function buildChunkMesh(terrain: IslandTerrain, cx: number, cy: number, l
       k += 12;
     }
   });
-  return { positions, normals, splats, indices };
+  return { positions, normals, splats, forests, indices };
 }
 
 /** Lowest and highest ground in a chunk, m: its bounding box for the distance to the camera. */

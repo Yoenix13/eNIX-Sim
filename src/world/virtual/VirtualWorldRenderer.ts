@@ -18,9 +18,20 @@ import { DEFAULT_SUN } from './sun';
 import { VirtualAircraft } from './VirtualAircraft';
 import { VirtualAirport } from './VirtualAirport';
 import { VirtualCamera } from './VirtualCamera';
+import { VirtualForest, type ForestQuality } from './VirtualForest';
 import { VirtualSky } from './VirtualSky';
 import { VirtualTerrain } from './VirtualTerrain';
 import { VirtualWater } from './VirtualWater';
+
+/**
+ * How far 3D trees are drawn, and how far at full detail, m. Low draws none (the terrain's canopy
+ * colour shows the woods); Ultra fills the view up to the haze.
+ */
+const FOREST_QUALITY: Record<GraphicsQuality, ForestQuality> = {
+  low: { radius: 0, nearRadius: 0 },
+  high: { radius: 2_500, nearRadius: 700 },
+  ultra: { radius: 4_500, nearRadius: 1_200 },
+};
 
 /** Half the size of the square the sun's shadow map covers around the aircraft, m. */
 const SHADOW_HALF_SIZE = 14;
@@ -50,6 +61,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
   private readonly island: IslandData;
   private readonly terrain: VirtualTerrain;
   private readonly water: VirtualWater;
+  private readonly forest: VirtualForest;
   private readonly airports: VirtualAirport[] = [];
   /** Where the ground is paved, for the wheels' friction. */
   private readonly surfaces: SurfaceMap;
@@ -94,6 +106,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
 
     this.terrain = new VirtualTerrain(scene, island.terrain);
     this.water = new VirtualWater(scene, island.terrain, island.river);
+    this.forest = new VirtualForest(scene, island.terrain, island.river);
     // Every airport of the island, from its layout file (the start airport is one of them).
     for (const file of ISLAND_AIRPORTS) {
       const airport = new VirtualAirport(scene, file, island.terrain, this.sky.toSun);
@@ -108,6 +121,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
       const dt = Math.min((now - this.lastFrame) / 1000, 0.25);
       this.lastFrame = now;
       this.terrain.update(this.camera.camera.position, first);
+      this.forest.update(this.camera.camera.position, first);
       this.sky.update(this.camera.camera.position.y);
       first = false;
       this.water.update(dt);
@@ -144,6 +158,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
     // Terrain detail: Low draws every chunk one level coarser; Ultra keeps fine detail further.
     if (quality === 'low') this.terrain.setQuality(1, 1);
     else this.terrain.setQuality(quality === 'ultra' ? 1.6 : 1, 0);
+    this.forest.setQuality(FOREST_QUALITY[quality]);
     this.setShadows(r.shadows ? r.shadowMapSize : 0, r.softShadows);
   }
 
@@ -214,6 +229,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
     this.pipeline.dispose();
     this.terrain.dispose();
     this.water.dispose();
+    this.forest.dispose();
     for (const airport of this.airports) airport.dispose();
     this.sky.dispose();
     this.scene.dispose();
