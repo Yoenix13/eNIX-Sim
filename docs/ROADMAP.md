@@ -52,7 +52,12 @@ here first, then do the first one.
   - Chase, cockpit and tower cameras.
   - Fixed-step physics unchanged.
   - Show an fps counter in the Brand bar.
-- [ ] **A3. Virtual island "eNIX Island".**
+- [x] **A3. Virtual island "eNIX Island".** (#9) Done: 2049² heightmap (29 m) generated at
+  build time and shipped gzipped (2 MB), 16 × 16 terrain chunks with five levels of detail and
+  skirts, a splat shader (grass, rock, sand, procedural farm plots), the sea with depth colour,
+  foam, waves and sky reflections, a river in its valley, height-thinning haze, and physics ground
+  from the heightmap on the drawn triangles. Later: mirror reflections of the land in the sea, and
+  finer detail than 29 m near the ground (A6).
   - About 60 × 60 km of procedural terrain from a seeded heightmap, generated at build time and
     shipped as a file: a coast, hills, a river valley, a 1,500 m mountain.
   - Terrain chunks with LOD, splat textures (grass, rock, sand, farmland), ocean with waves and

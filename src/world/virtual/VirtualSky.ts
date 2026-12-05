@@ -24,6 +24,9 @@ import { sunDirection, sunLight } from './sun';
  * - Haze is exponential-squared fog towards the horizon's colour, so distant ground melts into
  *   the sky instead of ending at an edge.
  */
+/** Exponential-squared fog density near the ground, 1/m. */
+const HAZE_DENSITY = 3.4e-5;
+
 /** Edge of the sky box, m. */
 const SKY_BOX_SIZE = 100_000;
 
@@ -34,7 +37,11 @@ export class VirtualSky {
   private readonly dome: Mesh;
   private readonly probe: ReflectionProbe;
 
-  constructor(scene: Scene, elevation: number, azimuth: number) {
+  constructor(
+    private readonly scene: Scene,
+    elevation: number,
+    azimuth: number,
+  ) {
     const d = sunDirection(elevation, azimuth);
     this.toSun = new Vector3(d.x, d.y, d.z);
 
@@ -86,11 +93,19 @@ export class VirtualSky {
     bounce.groundColor = Color3.Black();
     bounce.specular = Color3.Black();
 
-    // Haze: visibility of roughly 40 km, towards a pale horizon blue (linear colour, like the sky).
-    // The ground fades out fully before the sky box's walls 50 km away.
+    // Haze: visibility of roughly 50 km near the ground, towards a pale horizon blue (linear
+    // colour, like the sky). The ground fades out before the sky box's walls 50 km away.
     scene.fogMode = Scene.FOGMODE_EXP2;
-    scene.fogDensity = 4.2e-5;
+    scene.fogDensity = HAZE_DENSITY;
     scene.fogColor = new Color3(0.58, 0.68, 0.82);
+  }
+
+  /**
+   * Once per frame. Haze is mostly in the lowest kilometers of air: as the camera climbs, the fog
+   * thins (a simple stand-in for height fog), so the island stays visible from altitude.
+   */
+  update(cameraHeight: number): void {
+    this.scene.fogDensity = HAZE_DENSITY * Math.max(0.3, Math.exp(-Math.max(0, cameraHeight - 300) / 2_500));
   }
 
   /** Meshes that must not cast or receive shadows, nor be lit. */

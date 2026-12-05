@@ -14,3 +14,6 @@ export const PHYSICS_STEP = 1 / 120;
 
 /** How often the HUD re-renders, per second. The 3D view itself runs at full frame rate. */
 export const HUD_UPDATES_PER_SECOND = 20;
+
+/** eNIX Island's data (heightmap and river), built by `npm run island:build`. */
+export const ISLAND_DATA_URL = '/worlds/enix-island/';

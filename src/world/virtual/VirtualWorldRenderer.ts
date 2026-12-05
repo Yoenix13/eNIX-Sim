@@ -3,13 +3,14 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
+import { ISLAND_DATA_URL } from '../../config';
 import type { AircraftState } from '../../physics/types';
+import { ISLAND } from '../island/generateIsland';
+import { loadIsland, type IslandData } from '../island/loadIsland';
 import type { Airport } from '../airports';
 import { renderSettings, type GraphicsQuality } from '../graphicsSettings';
 import type { GeoPoint, SceneryResult, WorldOptions, WorldRenderer } from '../WorldRenderer';
@@ -18,22 +19,21 @@ import { DEFAULT_SUN } from './sun';
 import { VirtualAircraft } from './VirtualAircraft';
 import { VirtualCamera } from './VirtualCamera';
 import { VirtualSky } from './VirtualSky';
+import { VirtualTerrain } from './VirtualTerrain';
+import { VirtualWater } from './VirtualWater';
 
 const DEG = Math.PI / 180;
-/** Size of the placeholder ground, m: far past the haze, so its edge is never seen. */
-const GROUND_SIZE = 200_000;
-/** The grass texture repeats every this many meters. */
-const GRASS_TILE = 24;
 /** Half the size of the square the sun's shadow map covers around the aircraft, m. */
 const SHADOW_HALF_SIZE = 14;
 
 /**
- * The virtual world, drawn by Babylon.js: a physically based scene (PBR materials lit by the sun
- * and by the sky itself), sun shadows, haze, and an HDR pipeline with ACES tone mapping and
- * anti-aliasing. The ground is still a flat plain at the start runway's elevation with the
- * airport's runways; roadmap item A3 replaces it with the island.
+ * The virtual world, drawn by Babylon.js: eNIX Island (terrain with levels of detail, the sea and
+ * a river) in a physically based scene (PBR materials lit by the sun and by the sky itself), sun
+ * shadows, haze, and an HDR pipeline with ACES tone mapping and anti-aliasing.
  *
- * Fully offline: nothing is streamed. The ground height is a constant, so the physics never waits.
+ * Fully offline: the island's heightmap ships with the app. The scene's origin is the island's
+ * origin at sea level, so scene y is the height above sea level (this world has no geoid offset).
+ * The physics' ground comes from the same heightmap, on the same triangles that are drawn.
  */
 export class VirtualWorldRenderer implements WorldRenderer {
   readonly kind = 'virtual';
@@ -46,15 +46,18 @@ export class VirtualWorldRenderer implements WorldRenderer {
   private readonly sky: VirtualSky;
   private readonly pipeline: DefaultRenderingPipeline;
   private shadows: ShadowGenerator | null = null;
-  /** Meshes that receive the sun's shadow (the ground and the runways). */
+  /** Meshes that receive the sun's shadow (the runways; the terrain and water have their own switch). */
   private readonly shadowReceivers: { receiveShadows: boolean }[] = [];
-  /** Height of the flat ground, m above the ellipsoid (= sea level here: no geoid in this world). */
-  private readonly groundLevel: number;
+  private readonly island: IslandData;
+  private readonly terrain: VirtualTerrain;
+  private readonly water: VirtualWater;
+  private lastFrame = performance.now();
   private aircraft: VirtualAircraft | null = null;
   private readonly resizeObserver: ResizeObserver;
   private disposed = false;
 
-  private constructor(container: HTMLElement, options: WorldOptions) {
+  private constructor(container: HTMLElement, options: WorldOptions, island: IslandData) {
+    this.island = island;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'world__canvas';
     this.canvas.style.cssText = 'display:block;width:100%;height:100%;outline:none;touch-action:none';
@@ -70,8 +73,8 @@ export class VirtualWorldRenderer implements WorldRenderer {
     // Nothing in the world is clickable: skip the per-mouse-move picking work.
     scene.skipPointerMovePicking = true;
 
-    this.groundLevel = options.spawn.elevationMsl;
-    this.frame = new LocalFrame(options.spawn.latitude, options.spawn.longitude, this.groundLevel);
+    const DEGREES = Math.PI / 180;
+    this.frame = new LocalFrame(ISLAND.origin.latitude * DEGREES, ISLAND.origin.longitude * DEGREES, 0);
     this.camera = new VirtualCamera(scene, this.frame, options.airport.tower);
     scene.activeCamera = this.camera.camera;
 
@@ -87,8 +90,20 @@ export class VirtualWorldRenderer implements WorldRenderer {
     ip.exposure = 1.0;
     ip.contrast = 1.1;
 
-    this.buildGround();
+    this.terrain = new VirtualTerrain(scene, island.terrain);
+    this.water = new VirtualWater(scene, island.terrain, island.river);
     this.buildRunways(options.airport);
+    // Every frame: the terrain's detail follows the camera, the sea's waves move.
+    let first = true;
+    scene.onBeforeRenderObservable.add(() => {
+      const now = performance.now();
+      const dt = Math.min((now - this.lastFrame) / 1000, 0.25);
+      this.lastFrame = now;
+      this.terrain.update(this.camera.camera.position, first);
+      this.sky.update(this.camera.camera.position.y);
+      first = false;
+      this.water.update(dt);
+    });
 
     this.engine.runRenderLoop(() => {
       try {
@@ -103,7 +118,8 @@ export class VirtualWorldRenderer implements WorldRenderer {
   }
 
   static async create(container: HTMLElement, options: WorldOptions): Promise<VirtualWorldRenderer> {
-    return new VirtualWorldRenderer(container, options);
+    const island = await loadIsland(ISLAND_DATA_URL);
+    return new VirtualWorldRenderer(container, options, island);
   }
 
   setScenery(): Promise<SceneryResult> {
@@ -116,15 +132,23 @@ export class VirtualWorldRenderer implements WorldRenderer {
     this.engine.setHardwareScalingLevel(1 / r.resolutionScale);
     this.pipeline.samples = r.msaaSamples;
     this.pipeline.fxaaEnabled = r.fxaa;
+    // Terrain detail: Low draws every chunk one level coarser; Ultra keeps fine detail further.
+    if (quality === 'low') this.terrain.setQuality(1, 1);
+    else this.terrain.setQuality(quality === 'ultra' ? 1.6 : 1, 0);
     this.setShadows(r.shadows ? r.shadowMapSize : 0, r.softShadows);
   }
 
   groundHeightsAt(points: GeoPoint[]): Promise<number[]> {
-    return Promise.resolve(points.map(() => this.groundLevel));
+    return Promise.resolve(points.map((p) => this.groundHeight(p)));
   }
 
-  groundHeight(): number {
-    return this.groundLevel;
+  /**
+   * Ground under a point, m above sea level: the island's heightmap, or the sea's surface. The
+   * aircraft can touch down on the water (and the flight model decides what that does to it).
+   */
+  groundHeight(point: GeoPoint): number {
+    const p = this.frame.toScene(point.latitude, point.longitude, 0);
+    return Math.max(this.island.terrain.heightAt(p.x, -p.z), 0);
   }
 
   async loadAircraft(url: string): Promise<void> {
@@ -162,6 +186,8 @@ export class VirtualWorldRenderer implements WorldRenderer {
     this.aircraft?.dispose();
     this.shadows?.dispose();
     this.pipeline.dispose();
+    this.terrain.dispose();
+    this.water.dispose();
     this.sky.dispose();
     this.scene.dispose();
     this.engine.dispose();
@@ -177,6 +203,8 @@ export class VirtualWorldRenderer implements WorldRenderer {
     current?.dispose();
     this.shadows = null;
     for (const r of this.shadowReceivers) r.receiveShadows = mapSize > 0;
+    this.terrain.setReceiveShadows(mapSize > 0);
+    this.water.setReceiveShadows(mapSize > 0);
     if (mapSize <= 0) return;
 
     const sun = this.sky.sun;
@@ -207,60 +235,6 @@ export class VirtualWorldRenderer implements WorldRenderer {
     for (const mesh of this.aircraft.meshes) this.shadows.addShadowCaster(mesh, false);
   }
 
-  /**
-   * The grass. Split into many tiles even though it is flat: GPUs interpolate depth badly across
-   * triangles kilometers wide, which let the grass poke through the runway and hide the wheels.
-   */
-  private buildGround(): void {
-    const ground = CreateGround('ground', { width: GROUND_SIZE, height: GROUND_SIZE, subdivisions: 200 }, this.scene);
-    const grass = new PBRMaterial('grass', this.scene);
-    grass.albedoTexture = this.grassTexture();
-    grass.metallic = 0;
-    grass.roughness = 0.95;
-    // Grass reflects a little of the sky at grazing angles, not a mirror sheen.
-    grass.environmentIntensity = 0.7;
-    ground.material = grass;
-    ground.isPickable = false;
-    ground.receiveShadows = true;
-    this.shadowReceivers.push(ground);
-  }
-
-  /**
-   * A grass texture drawn on a canvas at start-up (no image file to ship): blades of slightly
-   * different greens with darker and drier patches, so the ground shows speed and height instead
-   * of a flat colour. It tiles seamlessly because every mark wraps around the edges.
-   */
-  private grassTexture(): DynamicTexture {
-    const size = 256;
-    const texture = new DynamicTexture('grassTexture', { width: size, height: size }, this.scene, true);
-    const ctx = texture.getContext();
-    ctx.fillStyle = '#4c6b34';
-    ctx.fillRect(0, 0, size, size);
-    let seed = 12345;
-    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    const dab = (x: number, y: number, r: number, color: string) => {
-      ctx.fillStyle = color;
-      for (const dx of [-size, 0, size])
-        for (const dy of [-size, 0, size]) {
-          ctx.beginPath();
-          ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-    };
-    for (let i = 0; i < 40; i++) dab(random() * size, random() * size, 10 + random() * 22, `rgba(${random() < 0.5 ? '96,118,52' : '52,80,38'},0.25)`);
-    for (let i = 0; i < 2600; i++) {
-      const g = 70 + Math.floor(random() * 60);
-      dab(random() * size, random() * size, 0.6 + random() * 1.1, `rgba(${Math.floor(g * 0.6)},${g + 20},${Math.floor(g * 0.4)},0.55)`);
-    }
-    texture.update(true);
-    texture.wrapU = Texture.WRAP_ADDRESSMODE;
-    texture.wrapV = Texture.WRAP_ADDRESSMODE;
-    texture.uScale = GROUND_SIZE / GRASS_TILE;
-    texture.vScale = GROUND_SIZE / GRASS_TILE;
-    texture.anisotropicFilteringLevel = 8; // stays sharp at the low angles a pilot sees it from
-    return texture;
-  }
-
   /** Each runway as a flat asphalt strip with a white centerline, drawn just over the grass. */
   private buildRunways(airport: Airport): void {
     const asphalt = new PBRMaterial('asphalt', this.scene);
@@ -277,8 +251,9 @@ export class VirtualWorldRenderer implements WorldRenderer {
       const key = [rwy.from.ident, rwy.to.ident].sort().join('/');
       if (seen.has(key)) continue;
       seen.add(key);
-      const a = this.frame.toScene(rwy.from.latitude * DEG, rwy.from.longitude * DEG, this.groundLevel);
-      const b = this.frame.toScene(rwy.to.latitude * DEG, rwy.to.longitude * DEG, this.groundLevel);
+      // On the island's airport plateau, which is flat at the runway's elevation.
+      const a = this.frame.toScene(rwy.from.latitude * DEG, rwy.from.longitude * DEG, ISLAND.airportElevation);
+      const b = this.frame.toScene(rwy.to.latitude * DEG, rwy.to.longitude * DEG, ISLAND.airportElevation);
       const length = Math.hypot(b.x - a.x, b.z - a.z);
       // A ground plane's length runs along its local Z; turn Z onto the runway direction.
       const yaw = Math.atan2(b.x - a.x, b.z - a.z);
@@ -290,7 +265,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
       ];
       for (const [width, lift, material] of strips) {
         const strip = CreateGround(`RWY ${key}`, { width, height: length, subdivisions: 1 }, this.scene);
-        strip.position.set((a.x + b.x) / 2, lift, (a.z + b.z) / 2);
+        strip.position.set((a.x + b.x) / 2, a.y + lift, (a.z + b.z) / 2);
         strip.rotation.y = yaw;
         strip.material = material;
         strip.isPickable = false;
