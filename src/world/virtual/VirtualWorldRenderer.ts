@@ -2,27 +2,25 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
-import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
 import { ISLAND_DATA_URL } from '../../config';
 import type { AircraftState } from '../../physics/types';
+import { ISLAND_AIRPORTS } from '../island/enxi';
 import { ISLAND } from '../island/generateIsland';
 import { loadIsland, type IslandData } from '../island/loadIsland';
-import type { Airport } from '../airports';
 import { renderSettings, type GraphicsQuality } from '../graphicsSettings';
 import type { GeoPoint, SceneryResult, WorldOptions, WorldRenderer } from '../WorldRenderer';
 import { LocalFrame } from './localFrame';
 import { DEFAULT_SUN } from './sun';
 import { VirtualAircraft } from './VirtualAircraft';
+import { VirtualAirport } from './VirtualAirport';
 import { VirtualCamera } from './VirtualCamera';
 import { VirtualSky } from './VirtualSky';
 import { VirtualTerrain } from './VirtualTerrain';
 import { VirtualWater } from './VirtualWater';
 
-const DEG = Math.PI / 180;
 /** Half the size of the square the sun's shadow map covers around the aircraft, m. */
 const SHADOW_HALF_SIZE = 14;
 
@@ -51,6 +49,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
   private readonly island: IslandData;
   private readonly terrain: VirtualTerrain;
   private readonly water: VirtualWater;
+  private readonly airports: VirtualAirport[] = [];
   private lastFrame = performance.now();
   private aircraft: VirtualAircraft | null = null;
   private readonly resizeObserver: ResizeObserver;
@@ -73,8 +72,8 @@ export class VirtualWorldRenderer implements WorldRenderer {
     // Nothing in the world is clickable: skip the per-mouse-move picking work.
     scene.skipPointerMovePicking = true;
 
-    const DEGREES = Math.PI / 180;
-    this.frame = new LocalFrame(ISLAND.origin.latitude * DEGREES, ISLAND.origin.longitude * DEGREES, 0);
+    const DEG = Math.PI / 180;
+    this.frame = new LocalFrame(ISLAND.origin.latitude * DEG, ISLAND.origin.longitude * DEG, 0);
     this.camera = new VirtualCamera(scene, this.frame, options.airport.tower);
     scene.activeCamera = this.camera.camera;
 
@@ -92,7 +91,12 @@ export class VirtualWorldRenderer implements WorldRenderer {
 
     this.terrain = new VirtualTerrain(scene, island.terrain);
     this.water = new VirtualWater(scene, island.terrain, island.river);
-    this.buildRunways(options.airport);
+    // Every airport of the island, from its layout file (the start airport is one of them).
+    for (const file of ISLAND_AIRPORTS) {
+      const airport = new VirtualAirport(scene, file, island.terrain);
+      this.airports.push(airport);
+      this.shadowReceivers.push(...airport.meshes);
+    }
     // Every frame: the terrain's detail follows the camera, the sea's waves move.
     let first = true;
     scene.onBeforeRenderObservable.add(() => {
@@ -188,6 +192,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
     this.pipeline.dispose();
     this.terrain.dispose();
     this.water.dispose();
+    for (const airport of this.airports) airport.dispose();
     this.sky.dispose();
     this.scene.dispose();
     this.engine.dispose();
@@ -233,45 +238,5 @@ export class VirtualWorldRenderer implements WorldRenderer {
   private addShadowCasters(): void {
     if (!this.shadows || !this.aircraft) return;
     for (const mesh of this.aircraft.meshes) this.shadows.addShadowCaster(mesh, false);
-  }
-
-  /** Each runway as a flat asphalt strip with a white centerline, drawn just over the grass. */
-  private buildRunways(airport: Airport): void {
-    const asphalt = new PBRMaterial('asphalt', this.scene);
-    asphalt.albedoColor = Color3.FromHexString('#2f3337');
-    asphalt.metallic = 0;
-    asphalt.roughness = 0.85;
-    const paint = new PBRMaterial('paint', this.scene);
-    paint.albedoColor = Color3.FromHexString('#e8e8e2');
-    paint.metallic = 0;
-    paint.roughness = 0.7;
-
-    const seen = new Set<string>();
-    for (const rwy of Object.values(airport.runways)) {
-      const key = [rwy.from.ident, rwy.to.ident].sort().join('/');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      // On the island's airport plateau, which is flat at the runway's elevation.
-      const a = this.frame.toScene(rwy.from.latitude * DEG, rwy.from.longitude * DEG, ISLAND.airportElevation);
-      const b = this.frame.toScene(rwy.to.latitude * DEG, rwy.to.longitude * DEG, ISLAND.airportElevation);
-      const length = Math.hypot(b.x - a.x, b.z - a.z);
-      // A ground plane's length runs along its local Z; turn Z onto the runway direction.
-      const yaw = Math.atan2(b.x - a.x, b.z - a.z);
-      // A few centimeters over the grass (the wheels never notice), so the asphalt and the paint
-      // win the depth test against it.
-      const strips: [number, number, PBRMaterial][] = [
-        [rwy.widthM, 0.03, asphalt],
-        [0.9, 0.06, paint],
-      ];
-      for (const [width, lift, material] of strips) {
-        const strip = CreateGround(`RWY ${key}`, { width, height: length, subdivisions: 1 }, this.scene);
-        strip.position.set((a.x + b.x) / 2, a.y + lift, (a.z + b.z) / 2);
-        strip.rotation.y = yaw;
-        strip.material = material;
-        strip.isPickable = false;
-        strip.receiveShadows = true;
-        this.shadowReceivers.push(strip);
-      }
-    }
   }
 }

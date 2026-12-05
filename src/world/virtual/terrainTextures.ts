@@ -141,3 +141,75 @@ export function waveNormalTexture(scene: Scene): DynamicTexture {
   texture.wrapV = Texture.WRAP_ADDRESSMODE;
   return texture;
 }
+
+/** Asphalt: dark binder with light and dark aggregate grains (tiled every few meters). */
+export function asphaltTexture(scene: Scene): DynamicTexture {
+  return paint(scene, 'asphaltTexture', 256, 2718, (ctx, size, random, dab) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 26; i++) {
+      const v = 110 + Math.floor(random() * 40);
+      dab(random() * size, random() * size, 14 + random() * 30, `rgba(${v},${v},${v},0.25)`);
+    }
+    for (let i = 0; i < 5200; i++) {
+      const v = random() < 0.5 ? 40 + Math.floor(random() * 50) : 150 + Math.floor(random() * 90);
+      dab(random() * size, random() * size, 0.4 + random() * 0.9, `rgba(${v},${v},${v - 4},0.55)`);
+    }
+  });
+}
+
+/**
+ * Concrete apron: 5 m slabs (the texture spans 4 × 4 of them, 20 m) with sealed joints, each
+ * slab a slightly different shade, fine grain and a few stains.
+ */
+export function concreteTexture(scene: Scene): DynamicTexture {
+  return paint(scene, 'concreteTexture', 512, 1618, (ctx, size, random, dab) => {
+    const slab = size / 4;
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        const v = 196 + Math.floor((random() - 0.5) * 12);
+        ctx.fillStyle = `rgb(${v},${v - 2},${v - 8})`;
+        ctx.fillRect(i * slab, j * slab, slab, slab);
+      }
+    for (let i = 0; i < 9000; i++) {
+      const v = 150 + Math.floor(random() * 100);
+      dab(random() * size, random() * size, 0.4 + random() * 0.7, `rgba(${v},${v},${v - 6},0.35)`);
+    }
+    for (let i = 0; i < 10; i++) dab(random() * size, random() * size, 8 + random() * 30, 'rgba(70,64,56,0.035)');
+    ctx.fillStyle = 'rgba(60,58,54,0.5)';
+    for (let k = 0; k < 4; k++) {
+      ctx.fillRect(k * slab, 0, 1.5, size);
+      ctx.fillRect(0, k * slab, size, 1.5);
+    }
+  });
+}
+
+/**
+ * Tyre rubber on a runway's touchdown zone: dark streaks along the runway (v), gathered in the
+ * two bands the main wheels touch (u across, 0–1), with a transparent background.
+ */
+export function rubberTexture(scene: Scene): DynamicTexture {
+  const size = 256;
+  const texture = new DynamicTexture('rubberTexture', { width: size, height: size }, scene, true);
+  const ctx = texture.getContext() as CanvasRenderingContext2D;
+  const random = seededRandom(5150);
+  ctx.clearRect(0, 0, size, size);
+  for (let i = 0; i < 900; i++) {
+    // Two bands either side of the centerline, fading towards the edges.
+    const band = random() < 0.5 ? 0.3 : 0.7;
+    const x = (band + (random() + random() + random() - 1.5) * 0.17) * size;
+    const edge = Math.min(x, size - x) / (size * 0.5);
+    const alpha = 0.05 + 0.12 * random() * Math.min(1, edge * 2.5);
+    const y = random() * size;
+    const length = 20 + random() * 120;
+    ctx.fillStyle = `rgba(14,14,14,${alpha.toFixed(3)})`;
+    // Drawn twice across the top and bottom edges so the texture tiles along the runway.
+    for (const dy of [-size, 0]) ctx.fillRect(x, y + dy, 0.6 + random() * 2.2, length);
+  }
+  texture.update(true);
+  texture.hasAlpha = true;
+  texture.wrapU = Texture.CLAMP_ADDRESSMODE;
+  texture.wrapV = Texture.WRAP_ADDRESSMODE;
+  texture.anisotropicFilteringLevel = 8;
+  return texture;
+}

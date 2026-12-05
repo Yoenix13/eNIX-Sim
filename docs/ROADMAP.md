@@ -63,12 +63,19 @@ here first, then do the first one.
   - Terrain chunks with LOD, splat textures (grass, rock, sand, farmland), ocean with waves and
     reflections.
   - Ground height for the physics comes from the same heightmap, not from GPU picking.
-- [ ] **A4. Home airport "eNIX International" (code ENXI).**
-  - Airport data in JSON: runways 09/27 (3,000 m) and 14/32 (1,800 m), a taxiway graph,
-    aprons, parking stands, elevation and magnetic variation.
-  - Real ICAO markings, edge, centerline and approach lights, PAPI, signs, windsock.
-  - A terminal, the tower, hangars and a fuel station.
-  - Spawn at the parking stand or on the runway.
+- [ ] **A4. Home airport "eNIX International" (code ENXI).** Built in three steps, each merged
+  on its own:
+  - [x] **A4a. Layout, pavement and markings.** Done: `src/world/island/airports/enxi.json`
+    (airport grid, runways 09/27 3,000 m and 14/32 1,800 m, taxiway graph A/B with holds,
+    main apron, 11 stands, elevation 656 ft, magnetic variation 1.5° W); asphalt runways with
+    shoulders and rubber, filleted taxiways, a concrete apron; ICAO markings (threshold,
+    designation, centerline, aiming point, touchdown zone, side stripes, taxiway centerlines that
+    curve into every turn and onto the runway, holding positions, stand lead-in lines, stop bars
+    and numbers); start on a runway or at a stand (`?spawn=27`, `?spawn=stand3`).
+  - [ ] **A4b. Lights and signs.** Edge, centerline, threshold and approach lights, a working
+    PAPI, taxiway signs, a windsock.
+  - [ ] **A4c. Buildings.** A terminal, the tower (the tower view stands in its cab), hangars and
+    a fuel station.
 - [ ] **A5. Second and third airfields.**
   - A small grass strip in the hills, and a mountain airport with a short sloped runway, from
     the same JSON format.

@@ -25,6 +25,8 @@ export interface Airport {
   runways: Record<string, Runway>;
   /** Where the tower camera stands (approximate, east of the runways), degrees and meters above ground. */
   tower: { latitude: number; longitude: number; heightAboveGround: number };
+  /** Parking stands by name: where the main wheels stop (degrees) and the nose's true heading. */
+  stands?: Record<string, { latitude: number; longitude: number; headingDeg: number }>;
 }
 
 const RWY_17L = { ident: '17L', latitude: 33.383999, longitude: -7.59352, elevationFt: 633 };

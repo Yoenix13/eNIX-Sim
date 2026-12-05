@@ -92,7 +92,7 @@ export interface WorldRenderer {
 export interface WorldOptions {
   /** The airport the aircraft starts at (runways and tower). */
   airport: Airport;
-  /** The start point: the virtual world centres its flat ground on it. */
+  /** The start point (a runway line-up or a parking stand). */
   spawn: SpawnPoint;
   /** Called when the renderer fails while running (a lost GPU, a shader error). */
   onError: (error: unknown) => void;

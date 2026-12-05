@@ -8,15 +8,11 @@ import { GraphicsPanel } from './ui/GraphicsPanel';
 import { HelpPanel } from './ui/HelpPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
-import { GMMN, lineUpPosition } from './world/airports';
 import { createWorldRenderer } from './world/createWorldRenderer';
 import { loadGraphicsSettings, type GraphicsSettings } from './world/graphicsSettings';
+import { startPosition } from './world/startPosition';
 import { resolveGraphics, urlForSavedWorld } from './world/worldSelection';
 import type { WorldRenderer } from './world/WorldRenderer';
-
-/** Where the flight starts: lined up on runway 35R at Casablanca Mohammed V. */
-const AIRPORT = GMMN;
-const SPAWN = lineUpPosition(GMMN, '35R');
 
 /**
  * The page: a full-screen 3D world (Virtual with Babylon.js, or the real Earth with Cesium)
@@ -30,6 +26,10 @@ export function App() {
   const [store] = useState(() => new TelemetryStore());
   const [sim, setSim] = useState<Simulator | null>(null);
   const t = useSyncExternalStore(store.subscribe, store.get);
+  // The address (?world=virtual|real) can override the world saved in the Graphics panel, and
+  // ?spawn= the runway or stand: ENXI in the Virtual world, GMMN in the Real one.
+  const [graphics] = useState(() => resolveGraphics(loadGraphicsSettings(), window.location.search));
+  const [start] = useState(() => startPosition(graphics.world, window.location.search));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -37,20 +37,18 @@ export function App() {
     let cancelled = false;
     let simulator: Simulator | null = null;
     let world: WorldRenderer | null = null;
-    // The address (?world=virtual|real) can override the world saved in the Graphics panel.
-    const graphics = resolveGraphics(loadGraphicsSettings(), window.location.search);
     store.publish({ graphics });
 
     (async () => {
       try {
         world = await createWorldRenderer(graphics.world, container, {
-          airport: AIRPORT,
-          spawn: SPAWN,
+          airport: start.airport,
+          spawn: start.spawn,
           onError: (err) => store.publish({ status: 'error', error: describeError(err) }),
         });
         if (cancelled) return world.dispose();
         store.publish({ hasIon: !world.missingToken });
-        simulator = new Simulator(world, store, AIRPORT, SPAWN, graphics);
+        simulator = new Simulator(world, store, start.airport, start.spawn, graphics);
         setSim(simulator);
         await simulator.start();
       } catch (err) {
@@ -66,7 +64,7 @@ export function App() {
       world?.dispose();
       setSim(null);
     };
-  }, [store]);
+  }, [store, graphics, start]);
 
   const selectCamera = (mode: CameraMode) => sim?.setCamera(mode);
   const setGraphics = (g: GraphicsSettings) => {
@@ -80,7 +78,7 @@ export function App() {
       <div ref={containerRef} className="world" />
       <Brand t={t} />
       {t.status === 'running' && (
-        <CameraBar mode={t.camera} onSelect={selectCamera} graphicsOpen={t.graphicsOpen} onToggleGraphics={() => sim?.setGraphicsOpen(!t.graphicsOpen)} />
+        <CameraBar mode={t.camera} airport={start.airport.icao} onSelect={selectCamera} graphicsOpen={t.graphicsOpen} onToggleGraphics={() => sim?.setGraphicsOpen(!t.graphicsOpen)} />
       )}
       {t.status === 'running' && t.graphicsOpen && (
         <GraphicsPanel t={t} onChange={setGraphics} onClose={() => sim?.setGraphicsOpen(false)} />

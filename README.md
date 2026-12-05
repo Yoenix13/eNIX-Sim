@@ -13,7 +13,10 @@ Fly a Cessna 172 in one of two worlds:
   Casablanca's buildings in 3D with windows and floors, sun shadows, haze and a real sky, all
   streamed by CesiumJS.
 
-You start lined up on runway 35R at Casablanca Mohammed V (GMMN), ready for takeoff.
+In the Virtual world you start lined up on runway 27 at eNIX International (ENXI), the home
+airport of eNIX Island; in the Real world on runway 35R at Casablanca Mohammed V (GMMN).
+Add `?spawn=` to the address to start elsewhere at that airport: a runway (`?spawn=09`,
+`?spawn=14`) or a parking stand (`?spawn=stand3`; ENXI has stands 1–11).
 
 Built with React, TypeScript, Vite, Babylon.js and CesiumJS. The flight physics is
 [JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source flight dynamics engine,
