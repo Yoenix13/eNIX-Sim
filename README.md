@@ -164,6 +164,20 @@ shows the frame rate (amber under 50, red under 30).
 
 The aircraft rolls on the surface you see, and flying into a building's roof counts as hitting the ground.
 
+
+### eNIX Island in Unreal Engine
+
+The same island can be imported into Unreal Engine 5 (a desktop version of eNIX Sim is being
+built there). `npm run unreal:export` writes `exports/unreal/`:
+
+- `heightmap.png`: 2017 × 2017, 16-bit. In Unreal: Landscape mode → Import from File, section size
+  63 × 63, 2 × 2 sections per component, 16 × 16 components.
+- `layer-grass.png`, `layer-rock.png`, `layer-sand.png`, `layer-farm.png`, `layer-forest.png`: the
+  ground cover as paint-layer weight maps (they add up to 255 everywhere).
+- `eNIX-Island.json`: the Landscape's location (−3,000,000, −3,000,000, 70,000) cm and scale
+  (2976.19, 2976.19, 400), every runway threshold and the river, all in Unreal's centimeters
+  (X east, Y south, Z up; sea level at Z = 0).
+
 ## Scripts
 
 | Command | What it does |

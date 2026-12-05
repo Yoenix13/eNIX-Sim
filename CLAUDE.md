@@ -33,6 +33,7 @@ npm run build      # typecheck + production build in dist/
 npm run model:c172          # rebuild public/models/c172.glb (model:placeholder is an alias)
 npm run island:build        # rebuild public/worlds/enix-island/ (eNIX Island's heightmap, ~8 s)
 npm run jsbsim:build        # rebuild public/jsbsim/ (needs the Emscripten SDK activated)
+npm run unreal:export       # eNIX Island for Unreal Engine → exports/unreal/ (git-ignored, ~5 s)
 ```
 
 `public/jsbsim/` (jsbsim.mjs, .wasm, .data) is a build output that is committed so Vercel needs
@@ -83,7 +84,9 @@ src/
                          solids by material; their flat shadows for a sun direction),
                          airports/enxh.json, enxm.json, islandAirports.ts (every island airport),
                          groundSurface.ts (paved or grass at a point), trees.ts (tree
-                         placement per 1 km cell, river mask), treeModels.ts (low-poly tree shapes)
+                         placement per 1 km cell, river mask), treeModels.ts (low-poly tree shapes),
+                         unrealExport.ts (Landscape heightmap, layer weights, manifest in Unreal's
+                         axes: X east, Y south, Z up, cm)
     virtual/             Babylon.js only: VirtualWorldRenderer (island, runways, sun shadows,
                          HDR pipeline with ACES + MSAA/FXAA), VirtualSky (scattering sky, sky IBL, sun,
                          haze), VirtualTerrain (chunks + splat shader), VirtualWater (sea + river),
