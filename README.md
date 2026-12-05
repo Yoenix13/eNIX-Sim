@@ -108,6 +108,7 @@ stay on screen.
 | `U` / `J` | Autopilot up / down: vertical speed ±100 fpm, or the held altitude ±20 ft |
 | `[` / `]` | Heading bug ∓1° (with Shift ∓10°) |
 | `O` / `L` | Selected altitude ±100 ft (the autopilot climbs or descends to it and levels off) |
+| `K` | Checklists: C172 normal and emergency procedures; items tick themselves as you fly (Space ticks the next one) |
 | `M` | Map: full-screen moving map with your flight track; export it as GPX, KML or CSV |
 | `N` | Mini map in the corner (show or hide) |
 | `P` | Pause |

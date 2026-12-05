@@ -10,6 +10,7 @@ import { GraphicsPanel } from './ui/GraphicsPanel';
 import { StartPanel } from './ui/StartPanel';
 import { HelpPanel } from './ui/HelpPanel';
 import { AutopilotPanel } from './ui/AutopilotPanel';
+import { ChecklistPanel } from './ui/ChecklistPanel';
 import { MapPanel } from './ui/MapPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
@@ -113,7 +114,10 @@ export function App() {
         />
       )}
       {t.aircraft && <Hud a={t.aircraft} gamepadName={t.gamepadName} parkingBrake={t.parkingBrake} />}
-      <HelpPanel open={t.helpOpen} gamepadName={t.gamepadName} />
+      {sim && t.status === 'running' && t.checklistOpen && t.checklist && (
+        <ChecklistPanel snapshot={t.checklist} onCommand={(cmd) => sim.checklistCommand(cmd)} onClose={() => sim.setChecklistOpen(false)} />
+      )}
+      <HelpPanel open={t.helpOpen && !t.checklistOpen} gamepadName={t.gamepadName} />
       <Notices t={t} />
     </div>
   );
