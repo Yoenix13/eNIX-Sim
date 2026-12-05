@@ -10,6 +10,7 @@ import type { Airport, SpawnPoint } from '../world/airports';
 import { saveGraphicsSettings, type GraphicsSettings } from '../world/graphicsSettings';
 import { nextGroundHeight } from '../world/terrain';
 import type { WorldRenderer } from '../world/WorldRenderer';
+import { FlightTrack } from '../map/flightTrack';
 import { FpsMeter } from './fpsMeter';
 import type { TelemetryStore } from './telemetry';
 
@@ -34,6 +35,14 @@ export class Simulator {
   private environment: Environment = { groundHeight: 0, geoidOffset: 0, windNorth: 0, windEast: 0, windDown: 0 };
 
   private paused = false;
+  /** Where the aircraft has been, for the map and for export. */
+  readonly track = new FlightTrack();
+  /** When the recorded flight began (wall clock), for the times in an exported track. */
+  trackStarted = new Date();
+  /** Simulated seconds flown (pauses excluded): the track's clock. */
+  private flightTime = 0;
+  private mapOpen = false;
+  private miniMapOpen = true;
   private helpOpen = true;
   private graphicsOpen = false;
   private accumulator = 0;
@@ -146,6 +155,23 @@ export class Simulator {
     this.telemetry.publish({ scenery: result.active, sceneryLoading: false, sceneryError: result.error });
   }
 
+  setMapOpen(open: boolean): void {
+    this.mapOpen = open;
+    this.publish(true);
+  }
+
+  setMiniMapOpen(open: boolean): void {
+    this.miniMapOpen = open;
+    this.publish(true);
+  }
+
+  /** Starts a new recording (a reset to the start does this too). */
+  clearTrack(): void {
+    this.track.clear();
+    this.trackStarted = new Date();
+    this.publish(true);
+  }
+
   setCamera(mode: CameraMode): void {
     this.camera.setMode(mode);
     this.world.setAircraftVisible(mode !== 'cockpit');
@@ -172,7 +198,9 @@ export class Simulator {
         this.updateGroundHeight(sampled);
         this.flightModel.step(PHYSICS_STEP, this.input.controls, this.environment);
         this.accumulator -= PHYSICS_STEP;
+        this.flightTime += PHYSICS_STEP;
       }
+      this.track.record(this.flightModel.getState(), this.flightTime);
     }
 
     const state = this.flightModel.getState();
@@ -218,6 +246,12 @@ export class Simulator {
       case 'toggleGraphics':
         this.graphicsOpen = !this.graphicsOpen;
         break;
+      case 'toggleMap':
+        this.mapOpen = !this.mapOpen;
+        break;
+      case 'toggleMiniMap':
+        this.miniMapOpen = !this.miniMapOpen;
+        break;
       default:
         break; // flaps are handled by the input manager itself
     }
@@ -233,6 +267,7 @@ export class Simulator {
     this.environment.groundSlope = this.initial.groundSlope;
     this.environment.surface = this.initial.surface;
     this.paused = false;
+    this.clearTrack();
     this.camera.setMode(this.camera.mode);
   }
 
@@ -249,6 +284,9 @@ export class Simulator {
       gamepadName: this.input.gamepadName,
       fps: this.fpsMeter.fps,
       parkingBrake: this.input.parkingBrake,
+      mapOpen: this.mapOpen,
+      miniMapOpen: this.miniMapOpen,
+      trackVersion: this.track.version,
     });
   }
 

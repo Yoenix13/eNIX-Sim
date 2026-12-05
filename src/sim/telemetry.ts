@@ -29,6 +29,11 @@ export interface Telemetry {
   /** Rendered frames per second (null until measured). */
   fps: number | null;
   parkingBrake: boolean;
+  /** The full-screen map (M) and the mini map (N). */
+  mapOpen: boolean;
+  miniMapOpen: boolean;
+  /** Changes whenever the flight track does, so the map redraws it. */
+  trackVersion: number;
 }
 
 type Listener = () => void;
@@ -58,6 +63,9 @@ export class TelemetryStore {
     sceneryError: null,
     fps: null,
     parkingBrake: false,
+    mapOpen: false,
+    miniMapOpen: true,
+    trackVersion: 0,
   };
   private readonly listeners = new Set<Listener>();
 

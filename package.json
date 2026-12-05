@@ -14,6 +14,7 @@
     "model:placeholder": "node scripts/build-c172-model.mjs",
     "island:build": "node scripts/build-island.ts",
     "unreal:export": "node scripts/export-unreal.mjs",
+    "map:build": "node scripts/build-map.mjs",
     "jsbsim:build": "bash scripts/build-jsbsim.sh"
   },
   "dependencies": {

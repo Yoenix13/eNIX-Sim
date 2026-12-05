@@ -147,8 +147,10 @@ here first, then do the first one.
   NAV1/NAV2, COM1/COM2 and ADF radios with the CDI, glideslope, DME and marker beacons.
 - [ ] **D2.** GPS (GNS430-style or a modern moving map): flight plans, direct-to, nearest, and
   a moving map with terrain, airports and airspace.
-- [ ] **D3.** A full-screen world map (M), with a flight track recorder and replay, VFR and IFR
-  charts generated from the world data, and approach plates for ENXI.
+- [x] **D3.** A full-screen world map (M) and a mini map (N): eNIX Island's relief map
+  (`npm run map:build`), airports and runways, the river, the aircraft and its flight track
+  coloured by altitude, takeoff and landing marks with the touchdown rate; the track exports as
+  GPX, KML or CSV. Later: track replay, VFR and IFR charts, approach plates for ENXI.
 - [ ] **D4.** An autopilot (KAP140-style): wing leveler, heading, NAV/APR and altitude hold.
 
 ### E. Ground operations
