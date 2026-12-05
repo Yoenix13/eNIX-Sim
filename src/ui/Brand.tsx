@@ -1,8 +1,11 @@
 import type { Telemetry } from '../sim/telemetry';
 import { Logo } from './Logo';
 
-/** Top-left corner: name, maker, where we are and what the aircraft is doing. */
-export function Brand({ t }: { t: Telemetry }) {
+/**
+ * Top-left corner: name, maker, where we are and what the aircraft is doing. The position opens
+ * the start panel (another airport, runway or stand).
+ */
+export function Brand({ t, startOpen, onToggleStart }: { t: Telemetry; startOpen: boolean; onToggleStart: () => void }) {
   const phase = t.aircraft?.phase;
   const status =
     t.status === 'loading'
@@ -27,10 +30,17 @@ export function Brand({ t }: { t: Telemetry }) {
         <div className="brand__by">by YOENIX Labs</div>
       </div>
       <div className="divider" />
-      <div className="readout">
-        <div className="label">Position</div>
+      <button
+        type="button"
+        className={startOpen ? 'readout readout--button readout--open' : 'readout readout--button'}
+        aria-expanded={startOpen}
+        title="Start somewhere else"
+        onMouseDown={(e) => e.preventDefault()} // keep keyboard focus on the sim
+        onClick={onToggleStart}
+      >
+        <div className="label">Position ▾</div>
         <div className="readout__value">{t.spawnLabel || '—'}</div>
-      </div>
+      </button>
       <div className="divider" />
       <div className="readout">
         <div className="label">Physics</div>

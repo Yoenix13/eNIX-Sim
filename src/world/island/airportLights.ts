@@ -17,6 +17,9 @@
  *   runway guard lights  a pair of yellow lights at each holding position, flashing in turn
  *   aerodrome beacon     white and green flashes from the tower's mast, red obstruction lights
  *
+ * An airfield marked `lit: false` has none of them (it is for day flying only), and one without a
+ * tower (`kind: 'viewpoint'`) no beacon.
+ *
  * Each light is a point the renderer draws as a glow, with a colour, a beam (the directions it
  * is seen from) and, for some, a flash pattern or the PAPI's colour change. Pure and tested.
  */
@@ -77,6 +80,10 @@ export function buildAirportLighting(file: AirportFile): AirportLighting {
   const graph = airportGraph(file);
   const lights: AirportLight[] = [];
   const papi: PapiUnit[] = [];
+  // A tower carries its beacon; an airfield without one has no beacon either.
+  if (file.tower.kind !== 'viewpoint') towerLights(file, graph, lights);
+  // An unlit airfield (day use only) has nothing else.
+  if (file.lit === false) return { lights, papi };
   for (const rwy of graph.runways) {
     runwayLights(rwy, lights);
     // Each end, as the landing direction.
@@ -91,7 +98,6 @@ export function buildAirportLighting(file: AirportFile): AirportLighting {
   }
   taxiwayLights(file, graph, lights);
   guardLights(graph, lights);
-  towerLights(file, graph, lights);
   return { lights, papi };
 }
 
@@ -110,7 +116,7 @@ function towerLights(file: AirportFile, graph: AirportGraph, out: AirportLight[]
 }
 
 function aimingDistance(rwy: RunwayFrame): number {
-  return rwy.length >= 2400 ? 400 : rwy.length >= 1200 ? 300 : 250;
+  return rwy.length >= 2400 ? 400 : rwy.length >= 1200 ? 300 : rwy.length >= 800 ? 250 : 150;
 }
 
 const light = (p: P, height: number, color: RGB, dir: P | null, beamDeg: number, extra: Partial<AirportLight> = {}): AirportLight => ({

@@ -10,7 +10,7 @@ const CONTROLS: [string[], string][] = [
   [['C'], 'Camera: chase · cockpit · tower'],
   [['G'], 'Graphics: scenery and quality'],
   [['P'], 'Pause'],
-  [['R'], 'Reset to runway'],
+  [['R'], 'Reset to the start'],
   [['H'], 'Show / hide this panel'],
 ];
 

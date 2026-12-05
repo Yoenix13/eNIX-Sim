@@ -5,6 +5,8 @@ import type {
   Environment,
   FlightModel,
   FlightPhase,
+  GroundSlope,
+  GroundSurface,
   InitialConditions,
 } from '../types';
 import { loadJSBSim, type JSBSimBridge, type JSBSimLocation } from './module';
@@ -42,6 +44,16 @@ const RUDDER_TAB = -0.003;
 
 const NEUTRAL_CONTROLS: ControlInputs = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakes: 0, flapsNotch: 0, pitchTrim: 0 };
 
+/**
+ * Ground friction by surface, as factors on the c172p's own pavement coefficients (static 0.8,
+ * rolling 0.02). Grass rolls at 0.08, so that the takeoff roll grows by about a fifth as the
+ * C172P POH says for a dry grass runway (`ground.test.ts`), and grips less for braking and steering.
+ */
+const SURFACE_FRICTION: Record<GroundSurface, { static: number; rolling: number }> = {
+  paved: { static: 1, rolling: 1 },
+  grass: { static: 0.7, rolling: 4 },
+};
+
 const LB = 0.45359237; // kg per pound
 const AVGAS_LB_PER_LITER = 6 / 3.785411784; // avgas weighs 6 lb per US gallon
 
@@ -74,6 +86,8 @@ const PROPS = {
   magnetos: 'propulsion/magneto_cmd',
   // world
   terrain: 'position/terrain-elevation-asl-ft',
+  staticFriction: 'ground/static-friction-factor',
+  rollingFriction: 'ground/rolling_friction-factor',
   windNorth: 'atmosphere/wind-north-fps',
   windEast: 'atmosphere/wind-east-fps',
   windDown: 'atmosphere/wind-down-fps',
@@ -218,6 +232,7 @@ export class JSBSimFlightModel implements FlightModel {
     this.groundHeight = groundHeight;
     f.set(h.icTerrain, groundHeight / FT);
     f.set(h.terrain, groundHeight / FT);
+    this.setGround(ic.onGround ? ic.groundSlope : undefined, ic.onGround ? ic.surface : undefined);
     f.set(h.icLat, cg.lat);
     f.set(h.icLon, cg.lon);
     f.set(h.icHeading, ic.heading);
@@ -245,6 +260,16 @@ export class JSBSimFlightModel implements FlightModel {
     this.startEngine();
   }
 
+  /** Tilts JSBSim's ground to the slope under the aircraft and sets how its surface grips. */
+  private setGround(slope: GroundSlope | undefined, surface: GroundSurface | undefined): void {
+    const f = this.fdm;
+    if (slope) f.setGroundPlane(slope.latitude, slope.longitude, slope.north, slope.east);
+    else f.setGroundPlane(0, 0, 0, 0);
+    const friction = SURFACE_FRICTION[surface ?? 'paved'];
+    f.set(this.h.staticFriction, friction.static);
+    f.set(this.h.rollingFriction, friction.rolling);
+  }
+
   step(dt: number, controls: ControlInputs, env: Environment): void {
     if (dt <= 0 || this.phase === 'crashed') return;
     const f = this.fdm;
@@ -255,6 +280,7 @@ export class JSBSimFlightModel implements FlightModel {
 
     this.applyInputs(controls);
     f.set(h.terrain, env.groundHeight / FT);
+    this.setGround(env.groundSlope, env.surface);
     f.set(h.windNorth, env.windNorth / FT);
     f.set(h.windEast, env.windEast / FT);
     f.set(h.windDown, env.windDown / FT);

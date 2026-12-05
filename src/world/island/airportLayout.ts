@@ -21,7 +21,10 @@ export type GridPoint = [number, number];
  */
 export type SignKind = 'mandatory' | 'location' | 'direction';
 
-export type BuildingKind = 'terminal' | 'hangar' | 'fuel' | 'tanks';
+export type BuildingKind = 'terminal' | 'hangar' | 'fuel' | 'tanks' | 'clubhouse';
+
+/** What a runway, taxiway or apron is made of. Missing: paved. */
+export type Surface = 'paved' | 'grass';
 
 export interface AirportFile {
   icao: string;
@@ -29,6 +32,8 @@ export interface AirportFile {
   elevationFt: number;
   /** Magnetic variation, degrees, east positive. Runways are named for their MAGNETIC heading. */
   magneticVariationDeg: number;
+  /** False for an unlit airfield (day only): no runway, taxiway or apron lights. Missing: lit. */
+  lit?: boolean;
   grid: { originE: number; originN: number; headingDeg: number };
   runways: {
     /** The two designations, in the order of `thresholds`. */
@@ -39,6 +44,10 @@ export interface AirportFile {
     shoulderM: number;
     /** Precision runways get touchdown zone markings and the wider centerline. */
     approach: 'precision' | 'non-precision' | 'visual';
+    /** Grass runways get no paint: white markers along the edges and across the ends instead. */
+    surface?: Surface;
+    /** Elevation of each threshold, feet, on a sloped runway. Missing: the airport's elevation. */
+    thresholdElevationsFt?: [number, number];
   }[];
   taxiways: {
     name: string;
@@ -48,14 +57,18 @@ export interface AirportFile {
     turnRadiusM: number;
     /** Node ids, in order. */
     path: string[];
+    surface?: Surface;
   }[];
   /**
    * Taxiway nodes. `runway` marks a node on a runway's centerline (where a taxiway joins it);
    * `hold` marks a runway holding position (painted across the taxiway) for that runway.
    */
   nodes: Record<string, { x: number; y: number; runway?: string; hold?: string }>;
-  /** Paved areas: aprons (concrete, edge-lit) and, with `landside`, car parks (asphalt, unlit). */
-  aprons: { name: string; polygon: GridPoint[]; landside?: boolean }[];
+  /**
+   * Aprons (concrete, edge-lit), mown grass parking (`surface: 'grass'`) and, with `landside`,
+   * car parks (asphalt, unlit).
+   */
+  aprons: { name: string; polygon: GridPoint[]; landside?: boolean; surface?: Surface }[];
   /** Parking stands: `node` is where the main wheels stop, `headingDeg` (true) the way the nose points. */
   stands: { name: string; node: string; size: 'small' | 'large'; headingDeg: number }[];
   /**
@@ -72,7 +85,12 @@ export interface AirportFile {
    */
   buildings: { kind: BuildingKind; x: number; y: number; width: number; depth: number; height: number }[];
   /** The control tower: the tower view's eye is in the cab, `heightM` over the ground. */
-  tower: { x: number; y: number; heightM: number };
+  /**
+   * The tower view's eye: in a control tower's cab, `heightM` over the ground, or with
+   * `kind: 'viewpoint'` a spot of an airfield without a tower (a clubhouse terrace), where no
+   * tower is built.
+   */
+  tower: { x: number; y: number; heightM: number; kind?: 'tower' | 'viewpoint' };
 }
 
 /** A point on the island map, meters east and north of the island's origin. */
@@ -124,7 +142,7 @@ export function toAirport(file: AirportFile): Airport {
     const ends = rwy.thresholds.map((t, i) => ({
       ident: rwy.ends[i],
       ...mapToGeo(gridToMap(file, t)),
-      elevationFt: file.elevationFt,
+      elevationFt: rwy.thresholdElevationsFt?.[i] ?? file.elevationFt,
     }));
     runways[rwy.ends[0]] = { from: ends[0], to: ends[1], widthM: rwy.widthM };
     runways[rwy.ends[1]] = { from: ends[1], to: ends[0], widthM: rwy.widthM };
@@ -141,7 +159,7 @@ export function toAirport(file: AirportFile): Airport {
     elevationFt: file.elevationFt,
     runways,
     stands,
-    tower: { ...mapToGeo(gridToMap(file, [file.tower.x, file.tower.y])), heightAboveGround: file.tower.heightM },
+    tower: { ...mapToGeo(gridToMap(file, [file.tower.x, file.tower.y])), heightAboveGround: file.tower.heightM, kind: file.tower.kind ?? 'tower' },
   };
 }
 

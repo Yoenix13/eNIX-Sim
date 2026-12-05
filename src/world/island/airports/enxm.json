@@ -1,0 +1,55 @@
+{
+  "icao": "ENXM",
+  "name": "eNIX Altiport",
+  "elevationFt": 3387,
+  "magneticVariationDeg": -1.5,
+  "lit": false,
+  "grid": {
+    "originE": -16750,
+    "originN": 13000,
+    "headingDeg": 75
+  },
+  "runways": [
+    {
+      "ends": ["08", "26"],
+      "thresholds": [
+        [-300, 0],
+        [300, 0]
+      ],
+      "thresholdElevationsFt": [3190, 3387],
+      "widthM": 18,
+      "shoulderM": 0,
+      "approach": "visual"
+    }
+  ],
+  "taxiways": [],
+  "nodes": {
+    "S1": { "x": 405, "y": -32 },
+    "S2": { "x": 405, "y": -17 },
+    "S3": { "x": 405, "y": -2 }
+  },
+  "aprons": [
+    {
+      "name": "Platform",
+      "polygon": [
+        [300, -45],
+        [440, -45],
+        [440, 30],
+        [300, 30]
+      ]
+    }
+  ],
+  "stands": [
+    { "name": "1", "node": "S1", "size": "small", "headingDeg": 255 },
+    { "name": "2", "node": "S2", "size": "small", "headingDeg": 255 },
+    { "name": "3", "node": "S3", "size": "small", "headingDeg": 255 }
+  ],
+  "signs": [],
+  "windsocks": [[-260, 25], [330, -42]],
+  "buildings": [
+    { "kind": "hangar", "x": 395, "y": 32, "width": 26, "depth": 20, "height": 8 },
+    { "kind": "clubhouse", "x": 335, "y": 34, "width": 18, "depth": 9, "height": 5 },
+    { "kind": "fuel", "x": 362, "y": 33, "width": 6, "depth": 4, "height": 3.8 }
+  ],
+  "tower": { "x": 335, "y": 32, "heightM": 7, "kind": "viewpoint" }
+}

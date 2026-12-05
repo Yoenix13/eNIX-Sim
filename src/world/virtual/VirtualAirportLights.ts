@@ -94,8 +94,9 @@ const BRIGHTNESS = 6;
 const BEAM_SOFT_EDGE = 20;
 
 export class VirtualAirportLights {
-  private readonly mesh: Mesh;
-  private readonly material: ShaderMaterial;
+  /** Null for an unlit airfield. */
+  private readonly mesh: Mesh | null = null;
+  private readonly material: ShaderMaterial | null = null;
   private readonly start = performance.now();
 
   constructor(
@@ -104,6 +105,7 @@ export class VirtualAirportLights {
     terrain: IslandTerrain,
   ) {
     const n = lights.length;
+    if (n === 0) return;
     const positions = new Float32Array(n * 3);
     const color = new Float32Array(n * 4);
     const beam = new Float32Array(n * 4);
@@ -154,6 +156,7 @@ export class VirtualAirportLights {
 
   /** Once per frame, before drawing: the camera, the clock and the haze for the shader. */
   update(camera: Camera): void {
+    if (!this.material) return;
     const engine = this.scene.getEngine();
     this.material.setVector3('eye', camera.position as Vector3);
     this.material.setFloat('time', (performance.now() - this.start) / 1000);
@@ -162,7 +165,7 @@ export class VirtualAirportLights {
   }
 
   dispose(): void {
-    this.mesh.dispose();
-    this.material.dispose();
+    this.mesh?.dispose();
+    this.material?.dispose();
   }
 }

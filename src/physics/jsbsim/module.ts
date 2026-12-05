@@ -20,6 +20,11 @@ export interface JSBSimBridge {
   gearBodyLocation(unit: number, axis: number): number;
   gearIsWheel(unit: number): boolean;
   gearWow(unit: number): boolean;
+  /**
+   * The ground as a plane: the terrain elevation applies at (latitude, longitude), radians, and
+   * rises by slopeNorth / slopeEast per unit distance north / east (0, 0 = level).
+   */
+  setGroundPlane(latitude: number, longitude: number, slopeNorth: number, slopeEast: number): void;
   delete(): void;
 }
 

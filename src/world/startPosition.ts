@@ -1,23 +1,30 @@
 /**
- * Where a flight starts in each world: the Virtual world at eNIX International (ENXI), the Real
- * world at Casablanca Mohammed V (GMMN). `?spawn=` in the address picks a runway (`27`, `rwy09`)
- * or a parking stand (`stand3`) at that airport. Pure, so it can be tested.
+ * Where a flight starts in each world: the Virtual world at one of eNIX Island's airports (eNIX
+ * International, ENXI, unless `?airport=` names another), the Real world at Casablanca Mohammed V
+ * (GMMN). `?spawn=` picks a runway (`27`, `rwy09`) or a parking stand (`stand3`) at that airport.
+ * Pure, so it can be tested.
  */
 import { GMMN, lineUpPosition, type Airport, type SpawnPoint } from './airports';
 import type { WorldKind } from './graphicsSettings';
 import { standPosition } from './island/airportLayout';
-import { ENXI } from './island/enxi';
+import { ISLAND_AIRPORT_LIST } from './island/islandAirports';
 
 export interface StartPosition {
   airport: Airport;
   spawn: SpawnPoint;
 }
 
-/** The airport of each world, and the runway a flight starts on when the address names none. */
-const HOME: Record<WorldKind, { airport: Airport; runway: string }> = {
-  virtual: { airport: ENXI, runway: '27' },
-  real: { airport: GMMN, runway: '35R' },
+/** The airports a flight can start from in each world, the default one first. */
+export const START_AIRPORTS: Record<WorldKind, readonly Airport[]> = {
+  virtual: ISLAND_AIRPORT_LIST,
+  real: [GMMN],
 };
+
+/**
+ * The runway a flight starts on when the address names none: into the island's westerly wind,
+ * and at the altiport downhill (it lands uphill on 08 and takes off down 26).
+ */
+const DEFAULT_RUNWAY: Record<string, string> = { ENXI: '27', ENXH: '28', ENXM: '26', GMMN: '35R' };
 
 /**
  * The spawn point a `?spawn=` value names at an airport, or null when it names nothing there.
@@ -32,10 +39,22 @@ export function spawnFromParam(airport: Airport, value: string): SpawnPoint | nu
   return null;
 }
 
-/** The airport and spawn point for a world, from the address's `?spawn=` if it names a valid one. */
+/** The airport and spawn point for a world, from the address's `?airport=` and `?spawn=` when valid. */
 export function startPosition(world: WorldKind, search: string): StartPosition {
-  const home = HOME[world];
-  const asked = new URLSearchParams(search).get('spawn');
-  const spawn = (asked && spawnFromParam(home.airport, asked)) || lineUpPosition(home.airport, home.runway);
-  return { airport: home.airport, spawn };
+  const params = new URLSearchParams(search);
+  const airports = START_AIRPORTS[world];
+  const wanted = params.get('airport')?.trim().toUpperCase();
+  const airport = airports.find((a) => a.icao === wanted) ?? airports[0];
+  const asked = params.get('spawn');
+  const runway = DEFAULT_RUNWAY[airport.icao] ?? Object.keys(airport.runways)[0];
+  const spawn = (asked && spawnFromParam(airport, asked)) || lineUpPosition(airport, runway);
+  return { airport, spawn };
+}
+
+/** The address that starts a flight at `airport` on a runway end or at a stand (`27`, `stand3`). */
+export function startUrl(href: string, airport: string, spawn: string): string {
+  const url = new URL(href);
+  url.searchParams.set('airport', airport);
+  url.searchParams.set('spawn', spawn);
+  return url.toString();
 }

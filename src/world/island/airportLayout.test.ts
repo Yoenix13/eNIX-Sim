@@ -102,7 +102,9 @@ describe('airport geometry', () => {
   it('fills every layer with whole triangles and matching texture coordinates', () => {
     for (const layer of SURFACE_LAYERS) {
       const g = geometry[layer];
-      expect(g.positions.length, layer).toBeGreaterThan(0);
+      // ENXI is paved everywhere: no grass layer.
+      if (layer === 'grass') expect(g.positions.length).toBe(0);
+      else expect(g.positions.length, layer).toBeGreaterThan(0);
       expect(g.positions.length % 6).toBe(0);
       expect(g.uvs.length).toBe(g.positions.length);
       expect(g.positions.every(Number.isFinite)).toBe(true);

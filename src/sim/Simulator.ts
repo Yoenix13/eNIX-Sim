@@ -87,6 +87,7 @@ export class Simulator {
     // The difference is the local geoid offset, used to show altitude above sea level.
     const geoidOffset = groundHeight - this.spawn.elevationMsl;
     this.environment = { ...this.environment, groundHeight, geoidOffset };
+    this.sampleGroundDetail(this.spawn);
     this.camera.setTowerGroundHeight(towerGround);
 
     this.initial = {
@@ -97,6 +98,8 @@ export class Simulator {
       airspeed: 0,
       onGround: true,
       geoidOffset,
+      groundSlope: this.environment.groundSlope,
+      surface: this.environment.surface,
     };
     this.flightModel.reset(this.initial);
 
@@ -164,6 +167,7 @@ export class Simulator {
       this.accumulator += dt;
       // Asking the 3D tiles for the height is a ray test: once per frame, not per physics step.
       const sampled = this.sampleGround();
+      this.sampleGroundDetail(this.flightModel.getState());
       while (this.accumulator >= PHYSICS_STEP) {
         this.updateGroundHeight(sampled);
         this.flightModel.step(PHYSICS_STEP, this.input.controls, this.environment);
@@ -182,6 +186,14 @@ export class Simulator {
   private sampleGround(): number | undefined {
     const s = this.flightModel.getState();
     return this.world.groundHeight({ latitude: s.latitude, longitude: s.longitude });
+  }
+
+  /** The ground's slope and surface at a point (the one `groundHeight` is sampled at), for the physics. */
+  private sampleGroundDetail(point: { latitude: number; longitude: number }): void {
+    const detail = this.world.groundDetail?.({ latitude: point.latitude, longitude: point.longitude });
+    if (!detail) return;
+    this.environment.groundSlope = { latitude: point.latitude, longitude: point.longitude, north: detail.slopeNorth, east: detail.slopeEast };
+    this.environment.surface = detail.surface;
   }
 
   private updateGroundHeight(sampled: number | undefined): void {
@@ -218,6 +230,8 @@ export class Simulator {
     this.input.resetControls();
     this.input.parkingBrake = this.spawn.parked === true;
     this.environment.groundHeight = this.initial.height;
+    this.environment.groundSlope = this.initial.groundSlope;
+    this.environment.surface = this.initial.surface;
     this.paused = false;
     this.camera.setMode(this.camera.mode);
   }

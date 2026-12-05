@@ -9,6 +9,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import type { RunwayMarker } from '../island/airportGeometry';
 import type { PapiUnit } from '../island/airportLights';
 import type { AirportSign, SignPanel } from '../island/airportSigns';
 import type { IslandTerrain } from '../island/IslandTerrain';
@@ -56,6 +57,7 @@ export class VirtualAirportFixtures {
     papi: PapiUnit[],
     windsocks: WindsockSite[],
     terrain: IslandTerrain,
+    markers: RunwayMarker[] = [],
   ) {
     const body = new PBRMaterial('fixture body', scene);
     body.albedoColor = Color3.FromHexString('#4a4d50').toLinearSpace();
@@ -132,6 +134,30 @@ export class VirtualAirportFixtures {
       this.meshes.push(sock);
       this.socks.push({ node: pivot, phase: i * 1.7 });
     });
+
+    // ---- Grass runway markers: low white boards, one mesh ----
+    if (markers.length > 0) {
+      const boards = markers.map((m) => {
+        const board = CreateBox('marker', { width: m.width, height: m.height, depth: m.length }, scene);
+        board.position.set(m.e, ground(m.e, m.n) + m.height / 2, -m.n);
+        board.rotation.y = yaw(m.along);
+        return board;
+      });
+      const mesh = Mesh.MergeMeshes(boards, true, true);
+      if (mesh) {
+        const white = new PBRMaterial('runway markers', scene);
+        white.albedoColor = Color3.FromHexString('#e8e8e2').toLinearSpace();
+        white.metallic = 0;
+        white.roughness = 0.7;
+        this.materials.push(white);
+        mesh.name = 'runway markers';
+        mesh.material = white;
+        mesh.isPickable = false;
+        mesh.receiveShadows = true;
+        mesh.freezeWorldMatrix();
+        this.meshes.push(mesh);
+      }
+    }
 
     const merged = Mesh.MergeMeshes(parts, true, true);
     if (merged) {

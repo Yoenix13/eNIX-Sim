@@ -7,16 +7,21 @@ Fly a Cessna 172 in one of two worlds:
 - **Virtual** (default): eNIX Sim's own world, built into the app and drawn with Babylon.js.
   Nothing is streamed, so it works offline. You fly over **eNIX Island**: 60 × 60 km of hills,
   farm fields, a 1,500 m mountain on the coast, a river valley, beaches and the sea, with a
-  physically based look (a scattering sky, sun shadows, haze, filmic tone mapping). The island's
-  own airports come next; the eNIX island, its airports and its scenery are on the [roadmap](docs/ROADMAP.md).
+  physically based look (a scattering sky, sun shadows, haze, filmic tone mapping). It has three
+  airports: eNIX International (ENXI), a big lit airport with a terminal and a tower; eNIX Hills
+  (ENXH), an 800 m grass strip in the hills; and eNIX Altiport (ENXM), a 600 m mountain runway
+  that climbs at 10 %: land uphill on 08, take off downhill on 26. More scenery is on the
+  [roadmap](docs/ROADMAP.md).
 - **Real world**: the real Earth, with real 3D terrain, satellite imagery, the ocean, and
   Casablanca's buildings in 3D with windows and floors, sun shadows, haze and a real sky, all
   streamed by CesiumJS.
 
 In the Virtual world you start lined up on runway 27 at eNIX International (ENXI), the home
 airport of eNIX Island; in the Real world on runway 35R at Casablanca Mohammed V (GMMN).
-Add `?spawn=` to the address to start elsewhere at that airport: a runway (`?spawn=09`,
-`?spawn=14`) or a parking stand (`?spawn=stand3`; ENXI has stands 1–11).
+Click **Position** (top left) to start somewhere else: any airport of the world, on a runway or
+at a parking stand. The same in the address: `?airport=ENXH` picks the airport, `?spawn=` a
+runway (`?spawn=09`) or a stand (`?spawn=stand3`). At a stand, and on the altiport's steep runway,
+you start with the parking brake set (`.` releases it).
 
 Built with React, TypeScript, Vite, Babylon.js and CesiumJS. The flight physics is
 [JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source flight dynamics engine,
@@ -98,7 +103,7 @@ stay on screen.
 | `C` | Camera: chase → cockpit → tower |
 | `G` | Graphics: world (Virtual / Real world), scenery (Real world) and quality (Low / High / Ultra) |
 | `P` | Pause |
-| `R` | Reset to the runway |
+| `R` | Reset to the start |
 | `H` | Show / hide the help panel |
 | Mouse (chase view) | Drag to look around, scroll to zoom, double-click to reset |
 
@@ -195,6 +200,8 @@ implement it:
 - **JSBSim** (default): JSBSim 1.3.3 flying its `c172p` aircraft, compiled to WebAssembly
   (`public/jsbsim/`, about 0.5 MB compressed). It handles aerodynamics, the engine and propeller
   (including the left-turning tendency), and the landing gear springs, brakes and steering.
+  The ground it rolls on is tilted to the slope under the wheels (our small change to JSBSim's
+  ground, in `native/jsbsim/bridge.cpp`), and grass rolls harder and grips less than pavement.
   The c172p is tuned against the Cessna 172P handbook (static RPM, takeoff roll, climb, top
   speed, stall speeds, all within about 7 %) and rigged like a real 172 so it flies straight
   hands-off in cruise. The numbers and how they are checked:

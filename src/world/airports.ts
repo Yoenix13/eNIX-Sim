@@ -24,7 +24,7 @@ export interface Airport {
   elevationFt: number;
   runways: Record<string, Runway>;
   /** Where the tower camera stands (approximate, east of the runways), degrees and meters above ground. */
-  tower: { latitude: number; longitude: number; heightAboveGround: number };
+  tower: { latitude: number; longitude: number; heightAboveGround: number; kind?: 'tower' | 'viewpoint' };
   /** Parking stands by name: where the main wheels stop (degrees) and the nose's true heading. */
   stands?: Record<string, { latitude: number; longitude: number; headingDeg: number }>;
 }
@@ -54,7 +54,7 @@ export interface SpawnPoint {
   /** Elevation of this point above mean sea level, meters (from the airport data). */
   elevationMsl: number;
   label: string;
-  /** Parked at a stand: the flight starts with the parking brake set. */
+  /** Parked at a stand, or lined up on a steep runway: the flight starts with the parking brake set. */
   parked?: boolean;
 }
 
@@ -82,11 +82,16 @@ export function lineUpPosition(airport: Airport, runwayIdent: string, distanceM 
   const metersPerDegLon = 111_320 * Math.cos(from.latitude * DEG);
   const lat = from.latitude + (Math.cos(heading) * distanceM) / metersPerDegLat;
   const lon = from.longitude + (Math.sin(heading) * distanceM) / metersPerDegLon;
+  // On a sloped runway the elevation changes evenly from one threshold to the other.
+  const length = Math.hypot((to.latitude - from.latitude) * metersPerDegLat, (to.longitude - from.longitude) * metersPerDegLon);
+  const elevationFt = from.elevationFt + ((to.elevationFt - from.elevationFt) * distanceM) / (length || 1);
   return {
     latitude: lat * DEG,
     longitude: lon * DEG,
     heading,
-    elevationMsl: from.elevationFt * 0.3048,
+    elevationMsl: elevationFt * 0.3048,
     label: `${airport.icao} RWY ${runwayIdent}`,
+    // On a steep runway (the altiport's 10 %) the aircraft would roll away at once: brakes set.
+    parked: Math.abs(((to.elevationFt - from.elevationFt) * 0.3048) / (length || 1)) > 0.03 || undefined,
   };
 }
