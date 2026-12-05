@@ -1,7 +1,7 @@
 /**
  * The buildings of an airport as simple solids (boxes, vertical prisms, arched roofs), from its
  * JSON layout: the terminal with its concourse, main hall and jet bridges, the control tower,
- * hangars, the fuel station and its tanks. The renderer turns each into a mesh by material.
+ * hangars, the fuel station and its tanks, and the clubhouse of a small airfield. The renderer turns each into a mesh by material.
  *
  * Also the shadows they cast on the flat airport ground for a given sun, as polygons (each solid's
  * corners projected along the sun's rays, wrapped in their convex hull): the sun's real-time
@@ -122,6 +122,12 @@ export function buildAirportBuildings(file: AirportFile): AirportBuildings {
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) box('metal', b.x + sx * (b.width / 2 - 1.2), b.y + b.depth / 2 + sy * (b.depth / 2 - 1.2), 0.35, 0.35, 0, b.height - 0.9);
       box('concrete', b.x, b.y + b.depth / 2, b.width * 0.55, 1.3, 0, 0.25);
       for (const sx of [-1, 1]) box('metal', b.x + sx * b.width * 0.15, b.y + b.depth / 2, 0.9, 0.6, 0.25, 1.6);
+    } else if (b.kind === 'clubhouse') {
+      // A small flying club: white walls, a glass front facing the field, a flat roof overhanging
+      // the terrace in front.
+      box('white', b.x, b.y + b.depth / 2, b.width, b.depth, 0, b.height - 0.5);
+      box('glass', b.x, b.y - 0.05, b.width * 0.7, 0.3, 0.9, b.height - 2.2);
+      box('roof', b.x, b.y + b.depth / 2 - 1, b.width + 1.6, b.depth + 3.2, b.height - 0.5, 0.45);
     } else if (b.kind === 'tanks') {
       // Two fuel tanks in a low bund wall.
       box('concrete', b.x, b.y + b.depth / 2, b.width, b.depth, 0, 0.9);
@@ -131,6 +137,7 @@ export function buildAirportBuildings(file: AirportFile): AirportBuildings {
 
   // ---- The control tower: offices at the foot, a shaft, the glass cab and its roof ----
   const t = file.tower;
+  if (t.kind === 'viewpoint') return { parts, gridHeading: h, nameBoards };
   const eye = t.heightM;
   const cabFloor = eye - 1.6;
   box('cladding', t.x, t.y + 9, 20, 12, 0, 5);

@@ -1,5 +1,5 @@
 import type { CameraMode } from '../camera/cameraModes';
-import type { AircraftState } from '../physics/types';
+import type { AircraftState, GroundSurface } from '../physics/types';
 import type { Airport, SpawnPoint } from './airports';
 import type { GraphicsQuality, SceneryMode, WorldKind } from './graphicsSettings';
 
@@ -14,6 +14,13 @@ import type { GraphicsQuality, SceneryMode, WorldKind } from './graphicsSettings
  * Positions are the flight model's: latitude and longitude in radians, heights in meters above
  * the WGS84 ellipsoid. Each renderer maps them to its own scene.
  */
+
+/** The ground under a point, beyond its height. */
+export interface GroundDetail {
+  slopeNorth: number;
+  slopeEast: number;
+  surface: GroundSurface;
+}
 
 /** A point on the ground, radians. */
 export interface GeoPoint {
@@ -75,6 +82,11 @@ export interface WorldRenderer {
    * step): it can be a ray test. Undefined when nothing is loaded there yet.
    */
   groundHeight(point: GeoPoint): number | undefined;
+  /**
+   * The ground's slope (rise per meter north and east) and surface under a point, once per frame
+   * with `groundHeight`. Optional: a world without it is level and paved (the real world, for now).
+   */
+  groundDetail?(point: GeoPoint): GroundDetail;
 
   /** Loads the aircraft's glTF model (see public/models/README.md for its contract). */
   loadAircraft(url: string): Promise<void>;

@@ -30,6 +30,20 @@ export interface ControlInputs {
   pitchTrim: number;
 }
 
+/** What the ground under the wheels is: grass grips less and rolls harder than pavement. */
+export type GroundSurface = 'paved' | 'grass';
+
+/**
+ * The ground's slope around a point: the ground height (`groundHeight`) applies at that point,
+ * and rises by `north` meters per meter northwards and `east` per meter eastwards from it.
+ */
+export interface GroundSlope {
+  latitude: number; // radians
+  longitude: number; // radians
+  north: number;
+  east: number;
+}
+
 /** What the outside world tells the flight model each step. */
 export interface Environment {
   /** Height of the ground (terrain) under the aircraft, meters above the WGS84 ellipsoid. */
@@ -40,6 +54,10 @@ export interface Environment {
   windNorth: number;
   windEast: number;
   windDown: number;
+  /** Sloped ground (a sloped runway, a hillside). Missing: level. */
+  groundSlope?: GroundSlope;
+  /** Missing: paved. */
+  surface?: GroundSurface;
 }
 
 /** Where to start the aircraft. */
@@ -51,6 +69,9 @@ export interface InitialConditions {
   airspeed: number; // m/s, 0 for a standing start
   onGround: boolean;
   geoidOffset: number;
+  /** The ground at the start point, for a standing start on a slope or on grass. */
+  groundSlope?: GroundSlope;
+  surface?: GroundSurface;
 }
 
 export type FlightPhase = 'ground' | 'air' | 'crashed';

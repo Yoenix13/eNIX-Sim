@@ -15,6 +15,8 @@
  * Taxiways (yellow): a 0.15 m centerline that curves into every turn and onto the runway
  * centerline, and runway-holding position markings (pattern A: two solid lines on the holding
  * side, two dashed on the runway side). Stands: a lead-in line, a stop bar and the stand number.
+ * Grass runways, taxiways and parking are a mown strip with no paint; grass runways get white
+ * edge and threshold markers instead (`grassRunwayMarkers`, boxes for the renderer).
  */
 import { gridToMap, type AirportFile } from './airportLayout';
 import { textStrokes } from './paintFont';
@@ -22,7 +24,7 @@ import { textStrokes } from './paintFont';
 export type P = [number, number];
 
 /** Layers, bottom to top. */
-export const SURFACE_LAYERS = ['shoulder', 'taxiway', 'apron', 'runway', 'rubber', 'white', 'yellow'] as const;
+export const SURFACE_LAYERS = ['grass', 'shoulder', 'taxiway', 'apron', 'runway', 'rubber', 'white', 'yellow'] as const;
 export type SurfaceLayer = (typeof SURFACE_LAYERS)[number];
 
 export interface LayerGeometry {
@@ -148,6 +150,15 @@ class Builder {
 }
 
 const cross = (a: P, b: P) => a[0] * b[1] - a[1] * b[0];
+/** Point in polygon (even-odd rule). */
+export function insidePolygon(p: P, polygon: P[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [a, c] = [polygon[i], polygon[j]];
+    if (a[1] > p[1] !== c[1] > p[1] && p[0] < ((c[0] - a[0]) * (p[1] - a[1])) / (c[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
 function signedArea(points: P[]): number {
   let area = 0;
   for (let i = 0; i < points.length; i++) area += cross(points[i], points[(i + 1) % points.length]);
@@ -199,6 +210,8 @@ interface Branch {
   /** Which end of that edge is at this node. */
   end: 0 | 1;
   length: number;
+  /** Mown grass: no paint, and its pavement is the grass layer. */
+  grass: boolean;
 }
 
 /** Builds every surface and marking of an airport file. */
@@ -222,6 +235,10 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
 
   // ---- Runways: pavement, shoulders, rubber and markings ----
   for (const rwy of runways) {
+    if (rwy.surface === 'grass') {
+      b.rect('grass', rwy.t0, rwy.d, rwy.length, rwy.widthM);
+      continue;
+    }
     // Shoulders only beside the runway (not under it: less to draw), overlapping it by 0.5 m.
     if (rwy.shoulderM > 0) {
       for (const side of [1, -1]) {
@@ -235,10 +252,10 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
   }
 
   // ---- Taxiway graph ----
-  const edges: { a: string; b: string; width: number; radius: number }[] = [];
+  const edges: { a: string; b: string; width: number; radius: number; grass: boolean }[] = [];
   for (const twy of file.taxiways) {
     for (let i = 1; i < twy.path.length; i++) {
-      edges.push({ a: twy.path[i - 1], b: twy.path[i], width: twy.widthM, radius: twy.turnRadiusM });
+      edges.push({ a: twy.path[i - 1], b: twy.path[i], width: twy.widthM, radius: twy.turnRadiusM, grass: twy.surface === 'grass' });
     }
   }
   const branches = new Map<string, Branch[]>();
@@ -247,8 +264,9 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
     const [pa, pb] = [nodeAt(edge.a), nodeAt(edge.b)];
     const length = len(sub(pb, pa));
     const dir = unit(sub(pb, pa));
-    branchList(edge.a).push({ dir, width: edge.width, radius: edge.radius, runway: false, edge: index, end: 0, length });
-    branchList(edge.b).push({ dir: mul(dir, -1), width: edge.width, radius: edge.radius, runway: false, edge: index, end: 1, length });
+    const grass = edge.grass;
+    branchList(edge.a).push({ dir, width: edge.width, radius: edge.radius, runway: false, edge: index, end: 0, length, grass });
+    branchList(edge.b).push({ dir: mul(dir, -1), width: edge.width, radius: edge.radius, runway: false, edge: index, end: 1, length, grass });
   });
   // Where a taxiway meets a runway, the runway's centerline both ways is a branch too (if the
   // runway goes on far enough), so the centerline curves onto it and the pavement is filleted.
@@ -261,7 +279,7 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
     const list = branchList(id);
     const radius = Math.max(...list.map((br) => br.radius), 0);
     for (const [dir, room] of [[rwy.d, rwy.length - along], [mul(rwy.d, -1), along]] as [P, number][]) {
-      if (room > radius + 5) list.push({ dir, width: rwy.widthM, radius, runway: true, edge: -1, end: 0, length: room });
+      if (room > radius + 5) list.push({ dir, width: rwy.widthM, radius, runway: true, edge: -1, end: 0, length: room, grass: rwy.surface === 'grass' });
     }
   }
 
@@ -269,13 +287,13 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
   edges.forEach((edge) => {
     if (edge.width <= 0) return;
     const [pa, pb] = [nodeAt(edge.a), nodeAt(edge.b)];
-    b.rect('taxiway', pa, unit(sub(pb, pa)), len(sub(pb, pa)), edge.width);
+    b.rect(edge.grass ? 'grass' : 'taxiway', pa, unit(sub(pb, pa)), len(sub(pb, pa)), edge.width);
   });
   const trims = edges.map(() => [0, 0]);
   for (const [id, list] of branches) {
     const p = nodeAt(id);
     const paved = list.filter((br) => br.width > 0 && !br.runway);
-    if (paved.length > 0) b.disc('taxiway', p, Math.max(...paved.map((br) => br.width)) / 2);
+    if (paved.length > 0) b.disc(paved.every((br) => br.grass) ? 'grass' : 'taxiway', p, Math.max(...paved.map((br) => br.width)) / 2);
     // Neighbouring branches by angle: each pair gets a fillet and a centerline curve.
     const sorted = [...list].sort((u, v) => Math.atan2(u.dir[1], u.dir[0]) - Math.atan2(v.dir[1], v.dir[0]));
     const onRunway = Boolean(file.nodes[id].runway);
@@ -287,7 +305,9 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
       const gap = (Math.atan2(b2.dir[1], b2.dir[0]) - Math.atan2(b1.dir[1], b1.dir[0]) + 2 * Math.PI) % (2 * Math.PI);
       if (sorted.length > 2 && gap >= Math.PI - 0.01) continue;
       const radius = Math.min(b1.radius || b2.radius, b2.radius || b1.radius);
-      if (b1.width > 0 && b2.width > 0) fillet(b, p, b1, b2, radius * 0.6);
+      if (b1.width > 0 && b2.width > 0) fillet(b, p, b1, b2, radius * 0.6, b1.grass && b2.grass ? 'grass' : 'taxiway');
+      // Grass is not painted.
+      if (b1.grass || b2.grass) continue;
       const curve = cornerArc(p, b1.dir, b2.dir, radius);
       if (!curve) continue;
       // Keep the curve within both branches.
@@ -302,6 +322,7 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
   }
   // Straight centerlines, trimmed where curves replace them.
   edges.forEach((edge, i) => {
+    if (edge.grass) return;
     const [pa, pb] = [nodeAt(edge.a), nodeAt(edge.b)];
     const d = unit(sub(pb, pa));
     const from = add(pa, mul(d, trims[i][0]));
@@ -327,9 +348,15 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
   }
 
   // ---- Aprons and stands ----
-  for (const apron of file.aprons) b.polygon(apron.landside ? 'taxiway' : 'apron', apron.polygon.map(([x, y]) => at(x, y)));
+  const grassAprons = file.aprons.filter((apron) => apron.surface === 'grass').map((apron) => apron.polygon.map(([x, y]) => at(x, y)));
+  for (const apron of file.aprons) {
+    const layer = apron.surface === 'grass' ? 'grass' : apron.landside ? 'taxiway' : 'apron';
+    b.polygon(layer, apron.polygon.map(([x, y]) => at(x, y)));
+  }
   for (const stand of file.stands) {
     const p = nodeAt(stand.node);
+    // Parking on grass is not painted.
+    if (grassAprons.some((poly) => insidePolygon(p, poly))) continue;
     const h = (stand.headingDeg * Math.PI) / 180;
     const d: P = [Math.sin(h), Math.cos(h)];
     const large = stand.size === 'large';
@@ -344,7 +371,7 @@ export function buildAirportGeometry(file: AirportFile): AirportGeometry {
 }
 
 /** Pavement fillet in the corner between two branches (the curve keeps the wheels on asphalt). */
-function fillet(b: Builder, node: P, b1: Branch, b2: Branch, radius: number): void {
+function fillet(b: Builder, node: P, b1: Branch, b2: Branch, radius: number, layer: SurfaceLayer): void {
   const n1 = unit(sub(b2.dir, mul(b1.dir, dot(b1.dir, b2.dir))));
   const n2 = unit(sub(b1.dir, mul(b2.dir, dot(b1.dir, b2.dir))));
   // Where the two pavement edges on this side meet.
@@ -357,7 +384,7 @@ function fillet(b: Builder, node: P, b1: Branch, b2: Branch, radius: number): vo
   const curve = cornerArc(corner, b1.dir, b2.dir, radius);
   if (!curve) return;
   if (curve.tangent + s > 0.9 * b1.length) return;
-  for (let i = 1; i < curve.points.length; i++) b.triangle('taxiway', corner, curve.points[i - 1], curve.points[i]);
+  for (let i = 1; i < curve.points.length; i++) b.triangle(layer, corner, curve.points[i - 1], curve.points[i]);
   // Under the runway's own pavement, the part of a fillet on the runway is hidden; the rest
   // widens the taxiway mouth.
 }
@@ -416,11 +443,13 @@ function paintRunway(b: Builder, rwy: RunwayInfo, threshold: P, d: P, designatio
   for (let s = middle - 10 - 30; s >= 69; s -= 50) stripe(s, 0, 30, clWidth);
 
   // Aiming point.
+  // Annex 14 table 5-1, by the landing distance available.
   const long = rwy.length >= 2400;
-  const aimStart = long ? 400 : rwy.length >= 1200 ? 300 : 250;
-  const aimLength = long ? 60 : 45;
-  const aimWidth = long ? 9 : 6;
-  const aimInner = long ? 10 : 9;
+  const short = rwy.length < 800;
+  const aimStart = long ? 400 : rwy.length >= 1200 ? 300 : short ? 150 : 250;
+  const aimLength = long ? 60 : short ? 30 : 45;
+  const aimWidth = long ? 9 : short ? 4 : 6;
+  const aimInner = long ? 10 : short ? 6 : 9;
   stripe(aimStart, aimInner + aimWidth / 2, aimLength, aimWidth);
   stripe(aimStart, -(aimInner + aimWidth / 2), aimLength, aimWidth);
 
@@ -449,4 +478,49 @@ function paintRunway(b: Builder, rwy: RunwayInfo, threshold: P, d: P, designatio
     b.triangle('rubber', quad[0], quad[1], quad[2], [uv[0], uv[1], uv[2]]);
     b.triangle('rubber', quad[0], quad[2], quad[3], [uv[0], uv[2], uv[3]]);
   }
+}
+
+/** A white marker board lying on a grass runway's edge or end: map middle, the way it runs, size. */
+export interface RunwayMarker {
+  e: number;
+  n: number;
+  /** Unit direction of its long side (east, north). */
+  along: P;
+  length: number;
+  width: number;
+  height: number;
+}
+
+/** Edge markers along a grass runway's sides (every 90 m or so, ICAO: 3 m × 1 m boards) */
+const MARKER_SPACING = 90;
+
+/**
+ * The markers of every grass runway: boards along both edges, a metre outside, and a row across
+ * each end, so a pilot can see where the mown strip that is a runway begins and ends.
+ */
+export function grassRunwayMarkers(file: AirportFile): RunwayMarker[] {
+  const markers: RunwayMarker[] = [];
+  for (const rwy of file.runways) {
+    if (rwy.surface !== 'grass') continue;
+    const [t0, t1] = rwy.thresholds.map((point) => {
+      const m = gridToMap(file, point);
+      return [m.e, m.n] as P;
+    });
+    const d = unit(sub(t1, t0));
+    const l = left(d);
+    const length = len(sub(t1, t0));
+    const put = (s: number, t: number, along: P, long: number) => {
+      const p = add(t0, add(mul(d, s), mul(l, t)));
+      markers.push({ e: p[0], n: p[1], along, length: long, width: 1, height: 0.3 });
+    };
+    const count = Math.max(1, Math.round(length / MARKER_SPACING));
+    for (let i = 0; i <= count; i++) {
+      for (const side of [1, -1]) put((length * i) / count, side * (rwy.widthM / 2 + 1), d, 3);
+    }
+    // Across each end: boards lying across the runway, between the corner markers.
+    for (const s of [1.5, length - 1.5]) {
+      for (let k = 1; k <= 3; k++) put(s, -rwy.widthM / 2 + (rwy.widthM * k) / 4, l, 3);
+    }
+  }
+  return markers;
 }

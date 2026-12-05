@@ -9,6 +9,3 @@ import { toAirport, type AirportFile } from './airportLayout';
 // JSON imports widen tuples to arrays; the file's shape is checked in `airportLayout.test.ts`.
 export const ENXI_FILE = data as unknown as AirportFile;
 export const ENXI = toAirport(ENXI_FILE);
-
-/** Every airport drawn on eNIX Island (more come with the next airfields). */
-export const ISLAND_AIRPORTS: readonly AirportFile[] = [ENXI_FILE];

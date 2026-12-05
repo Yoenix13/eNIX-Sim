@@ -7,11 +7,12 @@ import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPi
 import { Scene } from '@babylonjs/core/scene';
 import { ISLAND_DATA_URL } from '../../config';
 import type { AircraftState } from '../../physics/types';
-import { ISLAND_AIRPORTS } from '../island/enxi';
 import { ISLAND } from '../island/generateIsland';
+import { SurfaceMap } from '../island/groundSurface';
+import { ISLAND_AIRPORTS } from '../island/islandAirports';
 import { loadIsland, type IslandData } from '../island/loadIsland';
 import { renderSettings, type GraphicsQuality } from '../graphicsSettings';
-import type { GeoPoint, SceneryResult, WorldOptions, WorldRenderer } from '../WorldRenderer';
+import type { GeoPoint, GroundDetail, SceneryResult, WorldOptions, WorldRenderer } from '../WorldRenderer';
 import { LocalFrame } from './localFrame';
 import { DEFAULT_SUN } from './sun';
 import { VirtualAircraft } from './VirtualAircraft';
@@ -50,6 +51,8 @@ export class VirtualWorldRenderer implements WorldRenderer {
   private readonly terrain: VirtualTerrain;
   private readonly water: VirtualWater;
   private readonly airports: VirtualAirport[] = [];
+  /** Where the ground is paved, for the wheels' friction. */
+  private readonly surfaces: SurfaceMap;
   private lastFrame = performance.now();
   private aircraft: VirtualAircraft | null = null;
   private readonly resizeObserver: ResizeObserver;
@@ -97,6 +100,7 @@ export class VirtualWorldRenderer implements WorldRenderer {
       this.airports.push(airport);
       this.shadowReceivers.push(...airport.meshes);
     }
+    this.surfaces = new SurfaceMap(this.airports.map((a) => a.geometry));
     // Every frame: the terrain's detail follows the camera, the sea's waves move.
     let first = true;
     scene.onBeforeRenderObservable.add(() => {
@@ -154,6 +158,23 @@ export class VirtualWorldRenderer implements WorldRenderer {
   groundHeight(point: GeoPoint): number {
     const p = this.frame.toScene(point.latitude, point.longitude, 0);
     return Math.max(this.island.terrain.heightAt(p.x, -p.z), 0);
+  }
+
+  /**
+   * The slope of the drawn triangle under a point (from heights 2 m either side: the gear's
+   * footprint), and whether it is paved. The sea is level.
+   */
+  groundDetail(point: GeoPoint): GroundDetail {
+    const p = this.frame.toScene(point.latitude, point.longitude, 0);
+    const [e, n] = [p.x, -p.z];
+    const terrain = this.island.terrain;
+    if (terrain.heightAt(e, n) <= 0) return { slopeNorth: 0, slopeEast: 0, surface: 'paved' };
+    const d = 2;
+    return {
+      slopeEast: (terrain.heightAt(e + d, n) - terrain.heightAt(e - d, n)) / (2 * d),
+      slopeNorth: (terrain.heightAt(e, n + d) - terrain.heightAt(e, n - d)) / (2 * d),
+      surface: this.surfaces.surfaceAt(e, n),
+    };
   }
 
   async loadAircraft(url: string): Promise<void> {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GMMN } from './airports';
 import { ENXI } from './island/enxi';
-import { spawnFromParam, startPosition } from './startPosition';
+import { spawnFromParam, startPosition, startUrl } from './startPosition';
 
 const toDeg = (rad: number) => (rad * 180) / Math.PI;
 
@@ -25,6 +25,31 @@ describe('startPosition', () => {
     expect(startPosition('virtual', '?spawn=27').spawn.parked).toBeFalsy();
     expect(startPosition('virtual', '?spawn=35R').spawn.label).toBe('ENXI RWY 27');
     expect(startPosition('real', '?spawn=17L').spawn.label).toBe('GMMN RWY 17L');
+  });
+});
+
+describe('other airports', () => {
+  it('starts at the airport ?airport= names, on its default runway or the ?spawn= one', () => {
+    expect(startPosition('virtual', '?airport=enxh').spawn.label).toBe('ENXH RWY 28');
+    expect(startPosition('virtual', '?airport=ENXM').spawn.label).toBe('ENXM RWY 26');
+    expect(startPosition('virtual', '?airport=ENXM&spawn=stand2').spawn.label).toBe('ENXM STAND 2');
+    // An airport of the other world, or none known: the world's home airport.
+    expect(startPosition('virtual', '?airport=GMMN').airport).toBe(ENXI);
+    expect(startPosition('real', '?airport=ENXH').airport).toBe(GMMN);
+  });
+
+  it('lines up on a sloped runway at the height of the slope there', () => {
+    // ENXM 26 starts 40 m down from the upper threshold (3,387 ft), on a 10 % slope: 4 m lower.
+    const spawn = startPosition('virtual', '?airport=ENXM&spawn=26').spawn;
+    expect(spawn.elevationMsl).toBeCloseTo(3387 * 0.3048 - 4, 1);
+    expect(spawn.parked).toBe(true); // held on the brakes, or it rolls away downhill
+    expect(startPosition('virtual', '?airport=ENXH&spawn=28').spawn.parked).toBeFalsy();
+    // Parked on the level platform at the top.
+    expect(startPosition('virtual', '?airport=ENXM&spawn=s1').spawn.elevationMsl).toBeCloseTo(3387 * 0.3048, 6);
+  });
+
+  it('writes the address of a start', () => {
+    expect(startUrl('http://localhost:5173/?world=virtual&spawn=27', 'ENXH', 'stand2')).toBe('http://localhost:5173/?world=virtual&spawn=stand2&airport=ENXH');
   });
 });
 

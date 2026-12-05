@@ -12,7 +12,9 @@
  * - rolling hills to the north-east;
  * - a 1,500 m mountain on the north-west coast, rocky and ridged;
  * - a river that starts on the mountain's flank and winds through a valley to the south-west coast;
- * - a flat plateau around the airport at exactly the runway's elevation.
+ * - a flat plateau around the airport at exactly the runway's elevation;
+ * - two smaller airfields cut into the slopes (`ISLAND.airfields`): a grass strip in the hills and
+ *   a mountain altiport whose short runway climbs at 10 %.
  */
 
 /** What the generator makes and the app reads. */
@@ -32,6 +34,23 @@ export const ISLAND = {
   airportElevation: 656 * 0.3048,
   airport: { e: 0, n: 1800, flatRadius: 3200, blendRadius: 1800 },
   mountain: { e: -15_000, n: 13_000, peak: 1500 },
+  /**
+   * Ground graded for the smaller airfields: a strip along `headingDeg` (true) through (e, n),
+   * `halfWidth` m each side of its centerline, whose height follows `profileFt` (distance along
+   * the heading from (e, n) in m, height in feet; straight between the points, flat beyond the
+   * ends), blended into the land around over `blend` m. The airport files put their runways on
+   * these strips, at these heights (checked in `islandAirports.test.ts`).
+   */
+  airfields: [
+    // ENXH, eNIX Hills: a level grass strip in a hollow of the hills.
+    { icao: 'ENXH', e: 6_500, n: 8_000, headingDeg: 100, halfWidth: 110, blend: 300, profileFt: [[-480, 960], [480, 960]] },
+    // ENXM, eNIX Altiport: on a shelf of the mountain's west flank; the runway climbs 60 m in
+    // 600 m towards the peak, to a level parking area at the top.
+    {
+      icao: 'ENXM', e: -16_750, n: 13_000, headingDeg: 75, halfWidth: 60, blend: 250,
+      profileFt: [[-340, 3177], [-300, 3190], [300, 3387], [440, 3387]],
+    },
+  ],
   /** Heights are stored as whole decimeters. */
   heightScale: 10,
 } as const;
@@ -204,9 +223,34 @@ function createLandscape(seed: number): Landscape {
       // The airport plateau: exactly flat at the runway's elevation.
       const ar = Math.hypot(e - airport.e, n - airport.n);
       const flat = 1 - smoothstep(airport.flatRadius, airport.flatRadius + airport.blendRadius, ar);
-      return lerp(h, ISLAND.airportElevation, flat);
+      h = lerp(h, ISLAND.airportElevation, flat);
+
+      // The airfields' graded strips.
+      for (const field of ISLAND.airfields) h = lerp(h, ...airfieldGrade(field, e, n));
+      return h;
     },
   };
+}
+
+type Airfield = (typeof ISLAND.airfields)[number];
+
+/** The graded height of an airfield's strip at (e, n), and how much it replaces the land there (0–1). */
+export function airfieldGrade(field: Airfield, e: number, n: number): [number, number] {
+  const h = (field.headingDeg * Math.PI) / 180;
+  const [de, dn] = [e - field.e, n - field.n];
+  const u = de * Math.sin(h) + dn * Math.cos(h);
+  const v = -de * Math.cos(h) + dn * Math.sin(h);
+  const profile = field.profileFt;
+  const [u0, u1] = [profile[0][0], profile[profile.length - 1][0]];
+  const outside = Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(Math.abs(v) - field.halfWidth, 0));
+  const weight = 1 - smoothstep(0, field.blend, outside);
+  if (weight <= 0) return [0, 0];
+  const at = Math.min(Math.max(u, u0), u1);
+  let k = 1;
+  while (k < profile.length - 1 && profile[k][0] < at) k++;
+  const [[ua, fa], [ub, fb]] = [profile[k - 1], profile[k]];
+  const feet = fa + ((fb - fa) * (at - ua)) / (ub - ua);
+  return [feet * 0.3048, weight];
 }
 
 /** Densifies the course and smooths it into gentle meanders. */

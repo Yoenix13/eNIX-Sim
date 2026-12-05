@@ -12,7 +12,7 @@ import {
 const WORLD: Record<WorldKind, { label: string; about: string }> = {
   virtual: {
     label: 'Virtual',
-    about: 'Our own world, built into the app: works offline with no streaming. A flat placeholder for now; the eNIX island is coming.',
+    about: 'eNIX Island, our own world built into the app: three airports, hills, a mountain, a river and the sea. Works offline, with no streaming.',
   },
   real: {
     label: 'Real world',
@@ -86,7 +86,7 @@ export function GraphicsPanel({ t, onChange, onClose }: { t: Telemetry; onChange
         ))}
       </div>
       <p className="graphics__about">
-        {g.world === 'real' ? QUALITY[g.quality].about : 'In the virtual world the quality sets the resolution for now (Ultra: full Retina sharpness). Shadows and effects come with the new renderer.'}
+        {g.world === 'real' ? QUALITY[g.quality].about : 'Low: no shadows, coarser terrain. High: sun shadows, anti-aliasing. Ultra: full screen resolution, sharper shadows, finer terrain further out.'}
       </p>
     </aside>
   );

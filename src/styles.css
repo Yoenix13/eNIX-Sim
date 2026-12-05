@@ -280,6 +280,67 @@ code {
   white-space: nowrap;
 }
 
+/* ---------- Start panel (top left, from the Position readout) ---------- */
+
+.readout--button {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 3px 8px;
+  margin: -4px -8px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.readout--button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.readout--open .label {
+  color: var(--amber);
+}
+
+.start {
+  top: 76px;
+  left: var(--gap);
+  width: 340px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  font-size: 12px;
+}
+
+.start__airport {
+  margin-top: 12px;
+}
+
+.start__name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.start__name b {
+  font-family: var(--mono);
+  color: var(--cyan);
+}
+
+.start__elevation {
+  margin-left: auto;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.start .graphics__options .chip {
+  border-color: var(--stroke);
+  padding: 5px 9px;
+}
+
 /* ---------- Graphics panel (top right) ---------- */
 
 .graphics {
@@ -351,7 +412,8 @@ code {
 
 .hud__tiles {
   display: grid;
-  grid-template-columns: repeat(7, minmax(96px, 1fr));
+  /* Altitude gets room for five digits and a comma (12,500 ft). */
+  grid-template-columns: minmax(96px, 1fr) minmax(136px, 1.4fr) repeat(5, minmax(96px, 1fr));
   gap: 8px;
 }
 

@@ -1,0 +1,68 @@
+{
+  "icao": "ENXH",
+  "name": "eNIX Hills",
+  "elevationFt": 960,
+  "magneticVariationDeg": -1.5,
+  "lit": false,
+  "grid": {
+    "originE": 6500,
+    "originN": 8000,
+    "headingDeg": 100
+  },
+  "runways": [
+    {
+      "ends": ["10", "28"],
+      "thresholds": [
+        [-400, 0],
+        [400, 0]
+      ],
+      "widthM": 30,
+      "shoulderM": 0,
+      "approach": "visual",
+      "surface": "grass"
+    }
+  ],
+  "taxiways": [
+    {
+      "name": "A",
+      "widthM": 15,
+      "turnRadiusM": 20,
+      "surface": "grass",
+      "path": ["R", "P"]
+    }
+  ],
+  "nodes": {
+    "R": { "x": 100, "y": 0, "runway": "10/28" },
+    "P": { "x": 100, "y": 32 },
+    "S1": { "x": 60, "y": 52 },
+    "S2": { "x": 85, "y": 52 },
+    "S3": { "x": 110, "y": 52 },
+    "S4": { "x": 135, "y": 52 }
+  },
+  "aprons": [
+    {
+      "name": "Parking",
+      "surface": "grass",
+      "polygon": [
+        [30, 30],
+        [200, 30],
+        [200, 82],
+        [30, 82]
+      ]
+    }
+  ],
+  "stands": [
+    { "name": "1", "node": "S1", "size": "small", "headingDeg": 190 },
+    { "name": "2", "node": "S2", "size": "small", "headingDeg": 190 },
+    { "name": "3", "node": "S3", "size": "small", "headingDeg": 190 },
+    { "name": "4", "node": "S4", "size": "small", "headingDeg": 190 }
+  ],
+  "signs": [],
+  "windsocks": [[0, -40]],
+  "buildings": [
+    { "kind": "hangar", "x": 170, "y": 82, "width": 30, "depth": 24, "height": 9 },
+    { "kind": "clubhouse", "x": 75, "y": 84, "width": 20, "depth": 9, "height": 4.5 },
+    { "kind": "fuel", "x": 185, "y": 38, "width": 6, "depth": 4, "height": 3.8 }
+  ],
+  "tower": { "x": 75, "y": 82, "heightM": 7, "kind": "viewpoint" }
+}

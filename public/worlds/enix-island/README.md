@@ -22,6 +22,8 @@ diagonal. The physics interpolates the ground on those same triangles.
 
 - `size`, `extent` and `spacing` (meters), and `heightScale` (10 = decimeters).
 - `airportElevation`: the airport plateau's height, flat to the decimeter.
+- The two smaller airfields (ENXH, ENXM) are graded into the heightmap too; their strips are
+  listed in `ISLAND.airfields` in the generator.
 - `minHeight` and `maxHeight`, and `landShare`.
 - `river`: the river's course from the spring to the sea, as `[east m, north m, water height m]`.
   The valley and channel are already carved into the heightmap; draw the water surface at these

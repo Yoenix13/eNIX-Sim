@@ -6,12 +6,12 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { buildAirportBuildings } from '../island/airportBuildings';
-import { buildAirportGeometry, SURFACE_LAYERS, type SurfaceLayer } from '../island/airportGeometry';
+import { buildAirportGeometry, grassRunwayMarkers, SURFACE_LAYERS, type AirportGeometry, type SurfaceLayer } from '../island/airportGeometry';
 import { gridToMap, type AirportFile } from '../island/airportLayout';
 import { buildAirportLighting } from '../island/airportLights';
 import { buildAirportSigns } from '../island/airportSigns';
 import type { IslandTerrain } from '../island/IslandTerrain';
-import { asphaltTexture, concreteTexture, rubberTexture } from './terrainTextures';
+import { asphaltTexture, concreteTexture, grassTexture, rubberTexture } from './terrainTextures';
 import { VirtualAirportBuildings } from './VirtualAirportBuildings';
 import { VirtualAirportFixtures } from './VirtualAirportFixtures';
 import { VirtualAirportLights } from './VirtualAirportLights';
@@ -24,17 +24,19 @@ interface LayerLook {
   lift: number;
   /** Meters per texture repeat for map-projected textures (none for the rubber's own UVs). */
   tile?: number;
-  texture?: 'asphalt' | 'concrete' | 'rubber';
+  texture?: 'asphalt' | 'concrete' | 'rubber' | 'grass';
 }
 
 /**
  * The textures' own average brightness in linear terms: the asphalt grain is painted mid-grey
  * (so the layer's colour sets its tone), the concrete and rubber in their own colours.
  */
-const TEXTURE_MEAN = { asphalt: 0.216, concrete: 1, rubber: 1 };
+// The mown grass is the terrain's own grass texture, brighter and tiled finer.
+const TEXTURE_MEAN = { asphalt: 0.216, concrete: 1, rubber: 1, grass: 0.7 };
 
 /** Bottom to top; the paint is a little smoother than the pavement it is on. */
 const LOOKS: Record<SurfaceLayer, LayerLook> = {
+  grass: { color: '#f4ffe6', roughness: 0.95, lift: 0.02, tile: 6, texture: 'grass' },
   shoulder: { color: '#67655f', roughness: 0.92, lift: 0.02, tile: 3, texture: 'asphalt' },
   taxiway: { color: '#4f4f4e', roughness: 0.88, lift: 0.03, tile: 3, texture: 'asphalt' },
   apron: { color: '#d4d2cb', roughness: 0.85, lift: 0.04, tile: 20, texture: 'concrete' },
@@ -46,7 +48,7 @@ const LOOKS: Record<SurfaceLayer, LayerLook> = {
 
 /**
  * An airport in the Babylon.js scene: its paved surfaces and markings (one mesh and one PBR
- * material per layer, seven draw calls), its lights (one point mesh), its signs, PAPI boxes and
+ * material per layer, at most eight draw calls), its lights (one point mesh), its signs, PAPI boxes and
  * wind cones, and its buildings, on the island's terrain.
  *
  * The layers are only centimeters apart, too close for the depth buffer kilometers away, so each
@@ -56,6 +58,8 @@ const LOOKS: Record<SurfaceLayer, LayerLook> = {
 export class VirtualAirport {
   /** The ground surfaces (they receive the aircraft's shadow). */
   readonly meshes: Mesh[] = [];
+  /** Its surfaces as triangles (for the physics: where the ground is paved). */
+  readonly geometry: AirportGeometry;
   private readonly textures: Texture[] = [];
   private readonly materials: PBRMaterial[] = [];
   private readonly lights: VirtualAirportLights;
@@ -66,10 +70,12 @@ export class VirtualAirport {
   /** `toSun`: the sun's direction (scene axes), for the buildings' shadows on the ground. */
   constructor(scene: Scene, file: AirportFile, terrain: IslandTerrain, toSun: { x: number; y: number; z: number }) {
     const geometry = buildAirportGeometry(file);
+    this.geometry = geometry;
     const textures = {
       asphalt: asphaltTexture(scene),
       concrete: concreteTexture(scene),
       rubber: rubberTexture(scene),
+      grass: grassTexture(scene),
     };
     this.textures.push(...Object.values(textures));
 
@@ -128,7 +134,7 @@ export class VirtualAirport {
     const lighting = buildAirportLighting(file);
     this.lights = new VirtualAirportLights(scene, lighting.lights, terrain);
     const windsocks = file.windsocks.map((p) => gridToMap(file, p));
-    this.fixtures = new VirtualAirportFixtures(scene, buildAirportSigns(file), lighting.papi, windsocks, terrain);
+    this.fixtures = new VirtualAirportFixtures(scene, buildAirportSigns(file), lighting.papi, windsocks, terrain, grassRunwayMarkers(file));
     this.buildings = new VirtualAirportBuildings(scene, buildAirportBuildings(file), terrain, toSun);
   }
 

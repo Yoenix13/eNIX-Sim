@@ -88,9 +88,15 @@ here first, then do the first one.
     beacon and red obstruction lights. Their shadows on the apron are flat decals worked out from
     the sun (the sun's shadow map only covers the aircraft). A parking brake (`.`) is set when
     you start at a stand, so idle thrust no longer creeps the aircraft into the terminal.
-- [ ] **A5. Second and third airfields.**
-  - A small grass strip in the hills, and a mountain airport with a short sloped runway, from
-    the same JSON format.
+- [x] **A5. Second and third airfields.** Done: eNIX Hills (ENXH, `airports/enxh.json`), an
+  800 m grass strip in a hollow of the hills 9 km north-east of ENXI, with white edge markers, a
+  hangar, a clubhouse and grass parking; eNIX Altiport (ENXM, `airports/enxm.json`), a 600 m
+  runway on the mountain's west flank climbing 10 % (3,190 → 3,387 ft) to a level parking
+  platform (land uphill on 08, take off downhill on 26). The island generator grades both sites
+  (`ISLAND.airfields`); both are unlit and have no tower (the tower view stands at the
+  clubhouse). Physics: JSBSim's ground is now a plane tilted to the slope under the wheels (a
+  ground callback in `bridge.cpp`), and grass has its own friction (takeoff roll about +20 %, as
+  the POH says). A Start panel (click Position) picks any airport, runway or stand.
 - [ ] **A6. Scenery detail.**
   - Instanced trees and forests, towns of autogen houses along roads, a road network, lit
     windows at night.

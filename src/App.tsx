@@ -5,12 +5,13 @@ import { TelemetryStore } from './sim/telemetry';
 import { Brand } from './ui/Brand';
 import { CameraBar } from './ui/CameraBar';
 import { GraphicsPanel } from './ui/GraphicsPanel';
+import { StartPanel } from './ui/StartPanel';
 import { HelpPanel } from './ui/HelpPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
 import { createWorldRenderer } from './world/createWorldRenderer';
 import { loadGraphicsSettings, type GraphicsSettings } from './world/graphicsSettings';
-import { startPosition } from './world/startPosition';
+import { START_AIRPORTS, startPosition, startUrl } from './world/startPosition';
 import { resolveGraphics, urlForSavedWorld } from './world/worldSelection';
 import type { WorldRenderer } from './world/WorldRenderer';
 
@@ -26,8 +27,9 @@ export function App() {
   const [store] = useState(() => new TelemetryStore());
   const [sim, setSim] = useState<Simulator | null>(null);
   const t = useSyncExternalStore(store.subscribe, store.get);
-  // The address (?world=virtual|real) can override the world saved in the Graphics panel, and
-  // ?spawn= the runway or stand: ENXI in the Virtual world, GMMN in the Real one.
+  // The address (?world=virtual|real) can override the world saved in the Graphics panel,
+  // ?airport= pick one of the world's airports (ENXI by default in the Virtual world, GMMN in the
+  // Real one) and ?spawn= the runway or stand there.
   const [graphics] = useState(() => resolveGraphics(loadGraphicsSettings(), window.location.search));
   const [start] = useState(() => startPosition(graphics.world, window.location.search));
 
@@ -66,7 +68,11 @@ export function App() {
     };
   }, [store, graphics, start]);
 
+  const [startOpen, setStartOpen] = useState(false);
   const selectCamera = (mode: CameraMode) => sim?.setCamera(mode);
+  // A new start is a fresh page, like a new world: the simulator is built around its airport.
+  const pickStart = (airport: string, spawn: string) => window.location.assign(startUrl(window.location.href, airport, spawn));
+  const towerLabel = `${start.airport.icao} ${start.airport.tower.kind === 'viewpoint' ? 'field' : 'tower'}`;
   const setGraphics = (g: GraphicsSettings) => {
     sim?.setGraphics(g);
     // Each world is its own renderer and library: the simplest clean switch is a fresh page.
@@ -76,9 +82,10 @@ export function App() {
   return (
     <div className="app">
       <div ref={containerRef} className="world" />
-      <Brand t={t} />
+      <Brand t={t} startOpen={startOpen} onToggleStart={() => setStartOpen(!startOpen)} />
+      {startOpen && <StartPanel airports={START_AIRPORTS[graphics.world]} current={start} onPick={pickStart} onClose={() => setStartOpen(false)} />}
       {t.status === 'running' && (
-        <CameraBar mode={t.camera} airport={start.airport.icao} onSelect={selectCamera} graphicsOpen={t.graphicsOpen} onToggleGraphics={() => sim?.setGraphicsOpen(!t.graphicsOpen)} />
+        <CameraBar mode={t.camera} towerLabel={towerLabel} onSelect={selectCamera} graphicsOpen={t.graphicsOpen} onToggleGraphics={() => sim?.setGraphicsOpen(!t.graphicsOpen)} />
       )}
       {t.status === 'running' && t.graphicsOpen && (
         <GraphicsPanel t={t} onChange={setGraphics} onClose={() => sim?.setGraphicsOpen(false)} />
