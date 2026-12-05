@@ -102,6 +102,8 @@ stay on screen.
 | `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |
 | `G` | Graphics: world (Virtual / Real world), scenery (Real world) and quality (Low / High / Ultra) |
+| `M` | Map: full-screen moving map with your flight track; export it as GPX, KML or CSV |
+| `N` | Mini map in the corner (show or hide) |
 | `P` | Pause |
 | `R` | Reset to the start |
 | `H` | Show / hide the help panel |
@@ -202,7 +204,8 @@ src/
   world/     the WorldRenderer interface, world choice, graphics presets, airports
     real/    Real world: the Cesium globe, the 3D city (Scenery.ts, autogen.ts facades), aircraft, cameras
     virtual/ Virtual world: the Babylon.js scene, aircraft and cameras
-  ui/        HUD, help panel and other React overlays
+  map/       the moving map and the flight track recorder (GPX/KML/CSV export)
+  ui/        HUD, help panel, map panel and other React overlays
 ```
 
 The game loop draws through a small `WorldRenderer` interface (`src/world/WorldRenderer.ts`):

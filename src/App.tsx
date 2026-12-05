@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ISLAND_DATA_URL } from './config';
+import { mapDataFor } from './map/mapData';
 import type { CameraMode } from './camera/cameraModes';
 import { Simulator } from './sim/Simulator';
 import { TelemetryStore } from './sim/telemetry';
@@ -7,6 +9,7 @@ import { CameraBar } from './ui/CameraBar';
 import { GraphicsPanel } from './ui/GraphicsPanel';
 import { StartPanel } from './ui/StartPanel';
 import { HelpPanel } from './ui/HelpPanel';
+import { MapPanel } from './ui/MapPanel';
 import { Hud } from './ui/Hud';
 import { Notices } from './ui/Notices';
 import { createWorldRenderer } from './world/createWorldRenderer';
@@ -69,6 +72,7 @@ export function App() {
   }, [store, graphics, start]);
 
   const [startOpen, setStartOpen] = useState(false);
+  const mapData = useMemo(() => mapDataFor(graphics.world, START_AIRPORTS[graphics.world], start.airport, ISLAND_DATA_URL), [graphics.world, start]);
   const selectCamera = (mode: CameraMode) => sim?.setCamera(mode);
   // A new start is a fresh page, like a new world: the simulator is built around its airport.
   const pickStart = (airport: string, spawn: string) => window.location.assign(startUrl(window.location.href, airport, spawn));
@@ -89,6 +93,21 @@ export function App() {
       )}
       {t.status === 'running' && t.graphicsOpen && (
         <GraphicsPanel t={t} onChange={setGraphics} onClose={() => sim?.setGraphicsOpen(false)} />
+      )}
+      {sim && t.status === 'running' && t.miniMapOpen && !t.mapOpen && (
+        <MapPanel mode="mini" data={mapData} islandUrl={ISLAND_DATA_URL} aircraft={t.aircraft} track={sim.track} trackStarted={sim.trackStarted} onClose={() => sim.setMiniMapOpen(false)} />
+      )}
+      {sim && t.status === 'running' && t.mapOpen && (
+        <MapPanel
+          mode="full"
+          data={mapData}
+          islandUrl={ISLAND_DATA_URL}
+          aircraft={t.aircraft}
+          track={sim.track}
+          trackStarted={sim.trackStarted}
+          onClose={() => sim.setMapOpen(false)}
+          onClearTrack={() => sim.clearTrack()}
+        />
       )}
       {t.aircraft && <Hud a={t.aircraft} gamepadName={t.gamepadName} parkingBrake={t.parkingBrake} />}
       <HelpPanel open={t.helpOpen} gamepadName={t.gamepadName} />

@@ -742,3 +742,133 @@ code {
     animation: none;
   }
 }
+
+/* ---------- moving map (M: full screen, N: mini map) ---------- */
+
+.map {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+}
+
+.map__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.map__canvas:active {
+  cursor: grabbing;
+}
+
+.map__panel {
+  position: absolute;
+  top: var(--gap);
+  right: var(--gap);
+  width: 290px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin: 0;
+}
+
+.map__fact dt {
+  margin-bottom: 3px;
+}
+
+.map__fact dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--cyan);
+  white-space: pre-line;
+}
+
+.map__facts--live {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.map__facts--live .map__fact:first-child {
+  grid-column: 1 / -1;
+}
+
+.map__hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.map__buttons .chip {
+  min-width: 36px;
+}
+
+.map__export-label {
+  margin-top: 2px;
+}
+
+.map__legend {
+  display: grid;
+  gap: 5px;
+}
+
+.map__ramp {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(70, 220, 235), rgb(90, 225, 120) 25%, rgb(245, 220, 70) 50%, rgb(250, 150, 60) 75%, rgb(235, 80, 200));
+}
+
+.map__ramp-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.minimap {
+  position: fixed;
+  right: var(--gap);
+  bottom: var(--gap);
+  width: 230px;
+  height: 230px;
+  padding: 0;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.minimap__canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.minimap__zoom {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.minimap__zoom .chip {
+  background: var(--glass-strong);
+  border-color: var(--stroke-strong);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+}
