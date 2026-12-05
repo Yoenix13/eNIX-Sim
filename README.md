@@ -21,7 +21,8 @@ airport of eNIX Island; in the Real world on runway 35R at Casablanca Mohammed V
 Click **Position** (top left) to start somewhere else: any airport of the world, on a runway or
 at a parking stand. The same in the address: `?airport=ENXH` picks the airport, `?spawn=` a
 runway (`?spawn=09`) or a stand (`?spawn=stand3`). At a stand, and on the altiport's steep runway,
-you start with the parking brake set (`.` releases it).
+you start with the parking brake set (`.` releases it). Or start in the air: on final
+(`?spawn=final27`, 3 NM out at 1,000 ft) or over the airport at 3,000 ft (`?spawn=overhead`).
 
 Built with React, TypeScript, Vite, Babylon.js and CesiumJS. The flight physics is
 [JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source flight dynamics engine,
@@ -102,6 +103,11 @@ stay on screen.
 | `Home` / `End` (hold) | Elevator trim: nose down / nose up (also numpad `7` / `1`) |
 | `C` | Camera: chase → cockpit → tower |
 | `G` | Graphics: world (Virtual / Real world), scenery (Real world) and quality (Low / High / Ultra) |
+| `Z` | Autopilot on / off (panel top right: AP, HDG, ALT, VS, UP, DN, ARM) |
+| `X` / `A` | Autopilot heading mode / altitude hold |
+| `U` / `J` | Autopilot up / down: vertical speed ±100 fpm, or the held altitude ±20 ft |
+| `[` / `]` | Heading bug ∓1° (with Shift ∓10°) |
+| `O` / `L` | Selected altitude ±100 ft (the autopilot climbs or descends to it and levels off) |
 | `M` | Map: full-screen moving map with your flight track; export it as GPX, KML or CSV |
 | `N` | Mini map in the corner (show or hide) |
 | `P` | Pause |

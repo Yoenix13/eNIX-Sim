@@ -1,5 +1,6 @@
 import type { CameraMode } from '../camera/cameraModes';
 import type { FlightModelKind } from '../physics/createFlightModel';
+import type { AutopilotStatus } from '../autopilot/Autopilot';
 import type { AircraftState } from '../physics/types';
 import { DEFAULT_GRAPHICS, type GraphicsSettings } from '../world/graphicsSettings';
 import type { ActiveScenery } from '../world/WorldRenderer';
@@ -34,6 +35,8 @@ export interface Telemetry {
   miniMapOpen: boolean;
   /** Changes whenever the flight track does, so the map redraws it. */
   trackVersion: number;
+  /** The autopilot panel (null until the simulator starts). */
+  autopilot: AutopilotStatus | null;
 }
 
 type Listener = () => void;
@@ -66,6 +69,7 @@ export class TelemetryStore {
     mapOpen: false,
     miniMapOpen: true,
     trackVersion: 0,
+    autopilot: null,
   };
   private readonly listeners = new Set<Listener>();
 

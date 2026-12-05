@@ -9,6 +9,8 @@ const CONTROLS: [string[], string][] = [
   [['Home', 'End'], 'Trim nose down / up (hold)'],
   [['C'], 'Camera: chase · cockpit · tower'],
   [['G'], 'Graphics: scenery and quality'],
+  [['Z'], 'Autopilot on / off (X heading, A altitude)'],
+  [['[', ']'], 'AP heading bug · O / L altitude · U / J up / down'],
   [['M'], 'Map and flight track'],
   [['N'], 'Mini map (show / hide)'],
   [['P'], 'Pause'],

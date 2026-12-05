@@ -61,6 +61,8 @@ src/
     c172.ts              Cessna 172 numbers
     atmosphere.ts, math.ts
   input/                 keyboard + Gamepad API → ControlInputs and SimActions
+  autopilot/             Autopilot.ts: KAP 140-style two-axis autopilot (ROL/HDG, VS/ALT, ARM,
+                         auto-trim); renderer-free, flown against JSBSim in autopilot.test.ts
   aircraft/              surfaces.ts: node contract, state → node angles (renderer-free, tested); modelContract.test.ts
   camera/                cameraModes.ts (views, FOVs, pilot eye, tower zoom), chaseOrbit.ts (chase swing,
                          orbit, zoom); renderer-free, shared by both worlds
@@ -202,6 +204,12 @@ docs/flight-model-tuning.md  c172p tuning, rigging and trim, with the POH compar
   positions are already trailing-edge-down positive, its rudder position is flipped, and the nose
   wheel angle comes from `fcs/steer-pos-deg[0]` (`gear/unit[0]/steering-angle-deg` only exists for
   castering gear; the bridge's `bind` creates missing properties silently, so check new names).
+- Autopilot (D4): `Autopilot.step` runs every physics step between the input and the flight
+  model; when engaged it replaces the yoke's pitch and roll and moves `pitchTrim` (auto-trim),
+  which the Simulator copies back to the input so the trim wheel stays where the servo left it.
+  Throttle and rudder stay the pilot's (the KAP 140 has neither). It disconnects on the ground,
+  on yoke input over 0.35 and on manual trim. Airborne starts (`?spawn=final27`, `overhead`)
+  give `SpawnPoint.air`; their ground (and geoid offset) is sampled at `groundPoint`, the threshold.
 - Elevator trim: `ControlInputs.pitchTrim` (-1 nose down … +1 nose up, 0 = takeoff mark) becomes
   JSBSim's `fcs/pitch-trim-cmd-norm` = -pitchTrim × 0.4 (positive is nose DOWN in JSBSim). The
   c172p's fixed aileron and rudder tabs are constants in `JSBSimFlightModel` (`AILERON_TAB`,
@@ -237,7 +245,7 @@ Tauri, cockpit, systems, checklists, navigation, ATC, AI crew). Agents take the 
 item there, one per run. Done so far: A1 (world abstraction), A2 (Babylon.js renderer), A3 (eNIX Island),
 A4 (ENXI: A4a layout, pavement and markings; A4b lights, PAPI, signs, wind cones; A4c buildings),
 A5 (ENXH grass strip, ENXM sloped altiport, sloped and grass ground physics, Start panel), A6a (forests
-and 3D trees), D3 (moving map and flight track). The original 8 phases below are kept for history.
+and 3D trees), D3 (moving map and flight track), D4 (autopilot). The original 8 phases below are kept for history.
 
 ## Original roadmap (8 phases)
 

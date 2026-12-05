@@ -56,6 +56,50 @@ export interface SpawnPoint {
   label: string;
   /** Parked at a stand, or lined up on a steep runway: the flight starts with the parking brake set. */
   parked?: boolean;
+  /**
+   * An airborne start: altitude above sea level (m), indicated airspeed (m/s) and the power set.
+   * `elevationMsl` then belongs to `groundPoint` (the runway threshold), where the ground is sampled
+   * to work out the height of sea level.
+   */
+  air?: { altitudeMsl: number; airspeed: number; throttle: number };
+  groundPoint?: { latitude: number; longitude: number };
+}
+
+const KT = 0.514444;
+const FT = 0.3048;
+const NM = 1852;
+
+/** An airborne start lined up with a runway, `distanceM` before its threshold (negative: past it). */
+function airStart(airport: Airport, runwayIdent: string, distanceM: number, heightFt: number, knots: number, throttle: number, label: string): SpawnPoint {
+  const rwy = airport.runways[runwayIdent];
+  if (!rwy) throw new Error(`Unknown runway ${runwayIdent} at ${airport.icao}`);
+  const { from, to } = rwy;
+  const heading = bearing(from.latitude, from.longitude, to.latitude, to.longitude);
+  const metersPerDegLat = 111_320;
+  const metersPerDegLon = 111_320 * Math.cos(from.latitude * DEG);
+  const elevationMsl = from.elevationFt * FT;
+  return {
+    latitude: (from.latitude - (Math.cos(heading) * distanceM) / metersPerDegLat) * DEG,
+    longitude: (from.longitude - (Math.sin(heading) * distanceM) / metersPerDegLon) * DEG,
+    heading,
+    elevationMsl,
+    label,
+    air: { altitudeMsl: elevationMsl + heightFt * FT, airspeed: knots * KT, throttle },
+    groundPoint: { latitude: from.latitude * DEG, longitude: from.longitude * DEG },
+  };
+}
+
+/**
+ * On final for a runway: 3 NM out, 1,000 ft above its threshold (close to the 3° glide path,
+ * 955 ft at 3 NM), 80 kt with the power for a gentle descent. Flaps are the pilot's.
+ */
+export function finalPosition(airport: Airport, runwayIdent: string): SpawnPoint {
+  return airStart(airport, runwayIdent, 3 * NM, 1_000, 80, 0.45, `${airport.icao} FINAL ${runwayIdent}`);
+}
+
+/** Over the airport at 3,000 ft above it, flying along a runway at cruise power: to try the autopilot. */
+export function overheadPosition(airport: Airport, runwayIdent: string): SpawnPoint {
+  return airStart(airport, runwayIdent, 0, 3_000, 100, 0.72, `${airport.icao} OVERHEAD`);
 }
 
 const DEG = Math.PI / 180;

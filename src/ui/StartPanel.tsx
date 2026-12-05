@@ -35,6 +35,14 @@ export function StartPanel({
                 {`RWY ${end}`}
               </Option>
             ))}
+            {Object.keys(airport.runways).sort().map((end) => (
+              <Option key={`final${end}`} active={current.spawn.label === `${airport.icao} FINAL ${end}`} onClick={() => onPick(airport.icao, `final${end}`)}>
+                {`Final ${end}`}
+              </Option>
+            ))}
+            <Option active={current.spawn.label === `${airport.icao} OVERHEAD`} onClick={() => onPick(airport.icao, 'overhead')}>
+              Overhead
+            </Option>
             {Object.keys(airport.stands ?? {}).map((stand) => (
               <Option key={stand} active={current.spawn.label === `${airport.icao} STAND ${stand}`} onClick={() => onPick(airport.icao, `stand${stand}`)}>
                 {`Stand ${stand}`}
@@ -43,7 +51,7 @@ export function StartPanel({
           </div>
         </section>
       ))}
-      <p className="graphics__about">Runways start lined up for takeoff; stands start parked, with the parking brake set.</p>
+      <p className="graphics__about">Runways start lined up for takeoff; stands start parked, with the parking brake set. Final starts 3 NM out at 1,000 ft above the runway; Overhead at 3,000 ft above the field, to try the autopilot.</p>
     </aside>
   );
 }

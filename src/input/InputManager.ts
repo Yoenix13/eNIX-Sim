@@ -23,6 +23,8 @@ export class InputManager {
   gamepadName: string | null = null;
   /** Parking brake: holds the wheels braked until released (the "." key). */
   parkingBrake = false;
+  /** True while the pilot turns the trim wheel (keys or gamepad): it disconnects the autopilot. */
+  trimming = false;
 
   private readonly keyboard: KeyboardInput;
   private readonly gamepad = new GamepadMapper();
@@ -65,6 +67,7 @@ export class InputManager {
       g.actions.forEach((a) => this.handleAction(a));
     }
     c.throttle = Math.min(1, Math.max(0, c.throttle));
+    this.trimming = trim !== 0;
     c.pitchTrim = Math.min(1, Math.max(-1, c.pitchTrim + trim * TRIM_RATE * dt));
   }
 
