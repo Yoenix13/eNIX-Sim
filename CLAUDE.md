@@ -61,6 +61,8 @@ src/
     c172.ts              Cessna 172 numbers
     atmosphere.ts, math.ts
   input/                 keyboard + Gamepad API → ControlInputs and SimActions
+  checklists/            checklists.ts (C172 normal and emergency procedures as data, AUTO items
+                         as conditions on the sim state), ChecklistRunner.ts (ticks, 1.5 s hold)
   autopilot/             Autopilot.ts: KAP 140-style two-axis autopilot (ROL/HDG, VS/ALT, ARM,
                          auto-trim); renderer-free, flown against JSBSim in autopilot.test.ts
   aircraft/              surfaces.ts: node contract, state → node angles (renderer-free, tested); modelContract.test.ts
@@ -245,7 +247,7 @@ Tauri, cockpit, systems, checklists, navigation, ATC, AI crew). Agents take the 
 item there, one per run. Done so far: A1 (world abstraction), A2 (Babylon.js renderer), A3 (eNIX Island),
 A4 (ENXI: A4a layout, pavement and markings; A4b lights, PAPI, signs, wind cones; A4c buildings),
 A5 (ENXH grass strip, ENXM sloped altiport, sloped and grass ground physics, Start panel), A6a (forests
-and 3D trees), D3 (moving map and flight track), D4 (autopilot). The original 8 phases below are kept for history.
+and 3D trees), C4 (checklists), D3 (moving map and flight track), D4 (autopilot). The original 8 phases below are kept for history.
 
 ## Original roadmap (8 phases)
 

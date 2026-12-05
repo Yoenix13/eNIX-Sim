@@ -30,6 +30,8 @@ const ACTION_KEYS: Record<string, SimAction> = {
   '.': 'toggleParkingBrake',
   m: 'toggleMap',
   n: 'toggleMiniMap',
+  k: 'toggleChecklist',
+  ' ': 'checklistNext',
   // Autopilot: Z on/off, X heading mode, A altitude hold, U / J up / down (VS or ALT),
   // [ ] heading bug (with Shift, { } in 10° steps), O / L the selected altitude.
   z: 'apToggle',

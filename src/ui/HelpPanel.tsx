@@ -11,6 +11,7 @@ const CONTROLS: [string[], string][] = [
   [['G'], 'Graphics: scenery and quality'],
   [['Z'], 'Autopilot on / off (X heading, A altitude)'],
   [['[', ']'], 'AP heading bug · O / L altitude · U / J up / down'],
+  [['K'], 'Checklists (Space ticks the next item)'],
   [['M'], 'Map and flight track'],
   [['N'], 'Mini map (show / hide)'],
   [['P'], 'Pause'],

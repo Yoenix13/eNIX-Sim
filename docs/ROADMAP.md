@@ -134,10 +134,12 @@ here first, then do the first one.
     and shutoff, parking brake, lights.
   - All clickable in the cockpit, with the matching keyboard shortcuts.
   - Cold-and-dark start option.
-- [ ] **C4. Checklists.**
-  - The C172 normal procedures (preflight through shutdown) as data.
-  - An interactive checklist panel that ticks items automatically when the sim state matches,
-    plus emergency checklists.
+- [x] **C4. Checklists.**
+  - The C172 normal procedures (before engine start through securing) as data
+    (`src/checklists/checklists.ts`), and five emergency checklists.
+  - An interactive checklist panel (K) that ticks items automatically when the sim state has
+    matched them for 1.5 s; Space ticks the next item. Items for systems not simulated yet
+    (master, magnetos, mixture) are manual until C3.
 - [ ] **C5. Failures.**
   - Engine failure, vacuum failure, electrical failure and instrument failures, scheduled or
     random, for training.

@@ -1,4 +1,5 @@
 import { Autopilot, type AutopilotCommand } from '../autopilot/Autopilot';
+import { ChecklistRunner, firstChecklist } from '../checklists/ChecklistRunner';
 import { nextCameraMode, type CameraMode } from '../camera/cameraModes';
 import { AIRCRAFT_MODEL_URL, HUD_UPDATES_PER_SECOND, PHYSICS_STEP } from '../config';
 import { InputManager } from '../input/InputManager';
@@ -58,6 +59,9 @@ export class Simulator {
   private paused = false;
   /** KAP 140-style autopilot: flies the yoke and the trim when engaged. */
   private readonly autopilot = new Autopilot();
+  /** Checklists: the active one ticks its items from the sim state. */
+  private readonly checklists: ChecklistRunner;
+  private checklistOpen = false;
   /** Where the aircraft has been, for the map and for export. */
   readonly track = new FlightTrack();
   /** When the recorded flight began (wall clock), for the times in an exported track. */
@@ -88,6 +92,11 @@ export class Simulator {
     this.attachMouse();
     // Parked at a stand: start with the parking brake set, or idle thrust creeps the aircraft away.
     this.input.parkingBrake = this.spawn.parked === true;
+    this.checklists = new ChecklistRunner(this.firstChecklist());
+  }
+
+  private firstChecklist(): string {
+    return firstChecklist(this.spawn, this.spawn.label.includes('FINAL'));
   }
 
   private get camera() {
@@ -200,6 +209,22 @@ export class Simulator {
     this.publish(true);
   }
 
+  setChecklistOpen(open: boolean): void {
+    this.checklistOpen = open;
+    // The checklist takes the left side, where the controls help is.
+    if (open) this.helpOpen = false;
+    this.publish(true);
+  }
+
+  /** The checklist panel: pick a list, tick an item, check the next one, or start a list again. */
+  checklistCommand(cmd: { select: string } | { toggle: number } | 'next' | 'reset'): void {
+    if (cmd === 'next') this.checklists.checkNext();
+    else if (cmd === 'reset') this.checklists.resetActive();
+    else if ('select' in cmd) this.checklists.select(cmd.select);
+    else this.checklists.toggle(cmd.toggle);
+    this.publish(true);
+  }
+
   /** A button or knob on the autopilot panel. */
   autopilotCommand(cmd: AutopilotCommand): void {
     this.autopilot.command(cmd, this.flightModel.getState());
@@ -238,6 +263,7 @@ export class Simulator {
         this.flightTime += PHYSICS_STEP;
       }
       this.track.record(this.flightModel.getState(), this.flightTime);
+      this.checklists.update({ aircraft: this.flightModel.getState(), parkingBrake: this.input.parkingBrake, autopilotEngaged: this.autopilot.engaged }, dt);
     }
 
     const state = this.flightModel.getState();
@@ -279,6 +305,7 @@ export class Simulator {
         break;
       case 'toggleHelp':
         this.helpOpen = !this.helpOpen;
+        if (this.helpOpen) this.checklistOpen = false;
         break;
       case 'toggleGraphics':
         this.graphicsOpen = !this.graphicsOpen;
@@ -289,6 +316,13 @@ export class Simulator {
       case 'toggleMiniMap':
         this.miniMapOpen = !this.miniMapOpen;
         break;
+      case 'toggleChecklist':
+        this.setChecklistOpen(!this.checklistOpen);
+        return;
+      case 'checklistNext':
+        if (this.checklistOpen) this.checklists.checkNext();
+        break;
+
       default: {
         const cmd = AUTOPILOT_KEYS[action as AutopilotAction];
         if (cmd) this.autopilot.command(cmd, this.flightModel.getState());
@@ -309,6 +343,7 @@ export class Simulator {
     this.environment.surface = this.initial.surface;
     this.paused = false;
     this.autopilot.reset(this.spawn.heading);
+    this.checklists.resetAll(this.firstChecklist());
     this.clearTrack();
     this.camera.setMode(this.camera.mode);
   }
@@ -335,6 +370,8 @@ export class Simulator {
       miniMapOpen: this.miniMapOpen,
       trackVersion: this.track.version,
       autopilot: { ...this.autopilot.state },
+      checklistOpen: this.checklistOpen,
+      checklist: this.checklists.snapshot(),
     });
   }
 

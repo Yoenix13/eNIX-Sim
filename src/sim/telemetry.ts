@@ -1,6 +1,7 @@
 import type { CameraMode } from '../camera/cameraModes';
 import type { FlightModelKind } from '../physics/createFlightModel';
 import type { AutopilotStatus } from '../autopilot/Autopilot';
+import type { ChecklistSnapshot } from '../checklists/ChecklistRunner';
 import type { AircraftState } from '../physics/types';
 import { DEFAULT_GRAPHICS, type GraphicsSettings } from '../world/graphicsSettings';
 import type { ActiveScenery } from '../world/WorldRenderer';
@@ -37,6 +38,9 @@ export interface Telemetry {
   trackVersion: number;
   /** The autopilot panel (null until the simulator starts). */
   autopilot: AutopilotStatus | null;
+  /** The checklist panel (K) and the ticks of its active list. */
+  checklistOpen: boolean;
+  checklist: ChecklistSnapshot | null;
 }
 
 type Listener = () => void;
@@ -70,6 +74,8 @@ export class TelemetryStore {
     miniMapOpen: true,
     trackVersion: 0,
     autopilot: null,
+    checklistOpen: false,
+    checklist: null,
   };
   private readonly listeners = new Set<Listener>();
 
